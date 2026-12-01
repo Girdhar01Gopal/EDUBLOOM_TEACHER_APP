@@ -621,11 +621,6 @@ class ViewAttendancePage extends GetView<ViewAttendanceController> {
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-              Text(
-                "\"${holiday.occasion}\"",
-                style: const TextStyle(fontSize: 13, color: Colors.black87),
-              ),
             ],
           ),
           actions: [

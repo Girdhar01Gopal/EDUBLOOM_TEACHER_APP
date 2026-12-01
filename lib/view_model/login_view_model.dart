@@ -37,7 +37,7 @@ class LoginViewModel with ChangeNotifier {
       ].contains(data.data!.role?.roleName?.trim().toLowerCase())) {
         // Sirf 'Teacher' aur 'SchoolStaff' allow — Admin/kisi aur role ko block kar dega
         ShortMessage.toast(
-          title: "You are not authorized to login through Teacher app",
+          title: "You are not authorized to login through Teacher/Staff app",
         );
         isLoading.value = false;
       } else if (data.data != null) {

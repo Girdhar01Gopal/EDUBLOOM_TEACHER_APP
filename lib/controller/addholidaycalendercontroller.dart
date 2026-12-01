@@ -64,7 +64,7 @@ class AddHolidayCalendarController extends GetxController {
     final pref = PrefManager();
     schoolId = await pref.readValue(key: PrefConst.schollId) ?? "";
     session = await pref.readValue(key: PrefConst.session) ?? "";
-    userName = await pref.readValue(key: PrefConst.UserName) ?? "Admin";
+    userName = await pref.readValue(key: PrefConst.UserName) ?? "";
     userId = (await pref.readValue(key: PrefConst.Userid))?.toString() ?? "";
     roleName = (await pref.readValue(key: PrefConst.RName))?.toString() ?? "";
 

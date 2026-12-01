@@ -10,6 +10,7 @@ class SchoolDetailModel {
   var affiliationNumber;
   var uDISENumber;
   var schoolNumber;
+  var schoolPhone;
   var principalName;
   var principalMobNo;
   var adminOfficerName;
@@ -51,6 +52,7 @@ class SchoolDetailModel {
         this.affiliationNumber,
         this.uDISENumber,
         this.schoolNumber,
+        this.schoolPhone,
         this.principalName,
         this.principalMobNo,
         this.adminOfficerName,
@@ -81,45 +83,47 @@ class SchoolDetailModel {
         this.updatedby});
 
   SchoolDetailModel.fromJson(Map<String, dynamic> json) {
-    iD = json['ID'];
-    principalUserName = json['PrincipalUserName'];
-    principalPassword = json['PrincipalPassword'];
-    adminUserName = json['AdminUserName'];
-    adminPassword = json['AdminPassword'];
-    accountantUserName = json['AccountantUserName'];
-    accountantPassword = json['AccountantPassword'];
-    schoolName = json['SchoolName'];
-    affiliationNumber = json['AffiliationNumber'];
-    uDISENumber = json['UDISENumber'];
-    schoolNumber = json['SchoolNumber'];
-    principalName = json['PrincipalName'];
-    principalMobNo = json['PrincipalMobNo'];
-    adminOfficerName = json['AdminOfficerName'];
-    adminOfficerMobNo = json['AdminOfficerMobNo'];
-    accountantName = json['AccountantName'];
-    accountantMobNo = json['AccountantMobNo'];
-    phoneNumber1 = json['PhoneNumber1'];
-    phoneNumber2 = json['PhoneNumber2'];
-    mobileNumber = json['MobileNumber'];
-    schoolEmailID = json['SchoolEmailID'];
-    principalEmailID = json['PrincipalEmailID'];
-    accountsDepartmentEmailID = json['AccountsDepartmentEmailID'];
-    schoolAddress = json['SchoolAddress'];
-    uploadLogo1 = json['UploadLogo1'];
-    uploadLogo2 = json['UploadLogo2'];
-    schoolId = json['SchoolId'];
-    createBy = json['CreateBy'];
-    action = json['Action'];
-    createDate = json['CreateDate'];
-    applicationURL = json['ApplicationURL'];
-    city = json['City'];
-    state = json['State'];
-    isActive = json['IsActive'];
-    createdDate = json['CreatedDate'];
-    date = json['Date'];
-    modifiedDate = json['ModifiedDate'];
-    createdby = json['Createdby'];
-    updatedby = json['Updatedby'];
+    iD = json['id'] ?? json['ID'];
+    principalUserName = json['principalUserName'] ?? json['PrincipalUserName'];
+    principalPassword = json['principalPassword'] ?? json['PrincipalPassword'];
+    adminUserName = json['adminUserName'] ?? json['AdminUserName'];
+    adminPassword = json['adminPassword'] ?? json['AdminPassword'];
+    accountantUserName = json['accountantUserName'] ?? json['AccountantUserName'];
+    accountantPassword = json['accountantPassword'] ?? json['AccountantPassword'];
+    schoolName = json['schoolName'] ?? json['SchoolName'];
+    affiliationNumber = json['affiliationNumber'] ?? json['AffiliationNumber'];
+    uDISENumber = json['udiseNumber'] ?? json['UDISENumber'];
+    schoolNumber = json['schoolNumber'] ?? json['SchoolNumber'];
+    schoolPhone = json['schoolPhone'] ?? json['SchoolPhone'];
+    principalName = json['principalName'] ?? json['PrincipalName'];
+    principalMobNo = json['principalMobNo'] ?? json['PrincipalMobNo'];
+    adminOfficerName = json['adminOfficerName'] ?? json['AdminOfficerName'];
+    adminOfficerMobNo = json['adminOfficerMobNo'] ?? json['AdminOfficerMobNo'];
+    accountantName = json['accountantName'] ?? json['AccountantName'];
+    accountantMobNo = json['accountantMobNo'] ?? json['AccountantMobNo'];
+    phoneNumber1 = json['phoneNumber1'] ?? json['PhoneNumber1'];
+    phoneNumber2 = json['phoneNumber2'] ?? json['PhoneNumber2'];
+    mobileNumber = json['mobileNumber'] ?? json['MobileNumber'];
+    schoolEmailID = json['schoolEmailID'] ?? json['SchoolEmailID'];
+    principalEmailID = json['principalEmailID'] ?? json['PrincipalEmailID'];
+    accountsDepartmentEmailID =
+        json['accountsDepartmentEmailID'] ?? json['AccountsDepartmentEmailID'];
+    schoolAddress = json['schoolAddress'] ?? json['SchoolAddress'];
+    uploadLogo1 = json['uploadLogo1'] ?? json['UploadLogo1'];
+    uploadLogo2 = json['uploadLogo2'] ?? json['UploadLogo2'];
+    schoolId = json['schoolId'] ?? json['SchoolId'];
+    createBy = json['createBy'] ?? json['CreateBy'];
+    action = json['action'] ?? json['Action'];
+    createDate = json['createDate'] ?? json['CreateDate'];
+    applicationURL = json['applicationURL'] ?? json['ApplicationURL'];
+    city = json['city'] ?? json['City'];
+    state = json['state'] ?? json['State'];
+    isActive = json['isActive'] ?? json['IsActive'];
+    createdDate = json['createdDate'] ?? json['CreatedDate'];
+    date = json['date'] ?? json['Date'];
+    modifiedDate = json['modifiedDate'] ?? json['ModifiedDate'];
+    createdby = json['createdby'] ?? json['Createdby'];
+    updatedby = json['updatedby'] ?? json['Updatedby'];
   }
 
   Map<String, dynamic> toJson() {
@@ -135,6 +139,7 @@ class SchoolDetailModel {
     data['AffiliationNumber'] = this.affiliationNumber;
     data['UDISENumber'] = this.uDISENumber;
     data['SchoolNumber'] = this.schoolNumber;
+    data['SchoolPhone'] = this.schoolPhone;
     data['PrincipalName'] = this.principalName;
     data['PrincipalMobNo'] = this.principalMobNo;
     data['AdminOfficerName'] = this.adminOfficerName;

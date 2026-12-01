@@ -307,7 +307,7 @@ class DashboardScreenController extends GetxController {
                       GestureDetector(
                         onTap: () {
                           Get.offAllNamed(RouteName.login_screen);
-                          AppSnackbar.success("Teacher logged out successfully", title: "Logout");
+                          AppSnackbar.success("Teacher/Staff logged out successfully", title: "Logout");
                         },
                         child: Row(
                           children: [

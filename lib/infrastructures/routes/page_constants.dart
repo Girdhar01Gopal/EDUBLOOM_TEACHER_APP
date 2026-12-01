@@ -117,6 +117,7 @@ class RouteName {
   static const String section = '/section';
         static const String registerview = '/registerview';
                 static const String otp = '/otp';
+  static const String admissionEnquiryQr = '/admissionEnquiryQr';
 
 
     static const String viewtransaction = '/viewtransaction';
@@ -144,4 +145,12 @@ class RouteName {
 
   static const String addviewcurriculum = '/addviewcurriculum';
   static const String leaverequest = '/leaverequest';
+
+
+  static const String leadsHub = '/leadsHub';
+  static const String leadSourceType = '/leadSourceType';
+  static const String leadFollowUp = '/leadFollowUp';
+  static const String leadStatus = '/leadStatus';
+  static const String leads = '/leads';
+
 }

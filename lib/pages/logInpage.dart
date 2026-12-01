@@ -51,7 +51,7 @@ class LoginScreen extends GetView<LogInPageController> {
                             Padding(
                               padding: EdgeInsets.only(bottom: 18.h, top: 20.h),
                               child: Text(
-                                "© ${DateTime.now().year} EduBloom • Teacher Panel",
+                                "© ${DateTime.now().year} EduBloom • Teacher/Staff Panel",
                                 style: TextStyle(
                                   color: Colors.white.withValues(alpha: 0.75),
                                   fontSize: 12.sp,
@@ -156,7 +156,7 @@ class _BrandHeader extends StatelessWidget {
         ),
         SizedBox(height: 2.h),
         Text(
-          "Teacher App",
+          "Teacher/Staff App",
           style: TextStyle(
             color: Colors.white.withValues(alpha: 0.85),
             fontSize: 13.sp,

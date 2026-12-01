@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import '../controller/teacher_add_controller.dart';
 import '../controller/home_page_controller.dart';
 import '../models/teacher list model.dart';
+import '../utils/app_snackbar.dart';
+import 'teacher_id_card_screen.dart';
 
 class AddTeacherView extends GetView<TeacherAddController> {
   const AddTeacherView({super.key});
@@ -197,6 +199,23 @@ Widget _fileCol(String title, Rxn<PlatformFile> rx, TeacherAddController ctrl) {
 class ViewTeacherTab extends GetView<TeacherAddController> {
   const ViewTeacherTab({super.key});
 
+  // ── Teacher ID Card screen kholta hai ─────────────────────────────────────
+  void _openIdCard(TeacherAddController ctrl, TeacherModel teacher) {
+    final id = teacher.id;
+    if (id == null || id == 0) {
+      AppSnackbar.error('Invalid Teacher ID');
+      return;
+    }
+    Get.to(
+          () => const TeacherIdCardScreen(),
+      arguments: {
+        'teacherId': id,
+        'schoolId': ctrl.schoolId,
+        'currentSession': ctrl.selectedSession.value?.session ?? '',
+      },
+    );
+  }
+
   void _openEditDialog(BuildContext context, TeacherAddController ctrl, TeacherModel teacher) {
     ctrl.fillTeacherForDialogEdit(teacher);
 
@@ -387,6 +406,7 @@ class ViewTeacherTab extends GetView<TeacherAddController> {
                               onEdit: () => _openEditDialog(context, controller, t),
                               onView: () => controller.onTeacherView(t),   // ← eye icon navigates
                               onApprove: () => controller.onTeacherApprove(t),
+                              onIdCard: () => _openIdCard(controller, t),  // ← ID card screen
                               isActive: t.isActive,
                               isStatusLoading: controller.statusLoadingId.value == t.id,
                               onToggleStatus: () => controller.toggleTeacherStatus(t),
@@ -406,11 +426,12 @@ class ViewTeacherTab extends GetView<TeacherAddController> {
   }
 }
 
-// ── Action Buttons: Edit (orange) + View (Axis Maroon) ──────────────────────
+// ── Action Buttons: Edit (orange) + View (Axis Maroon) + Status + ID Card ───
 class _ActionButtons extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onView;
   final VoidCallback onApprove;
+  final VoidCallback onIdCard;
   final bool isActive;
   final bool isStatusLoading;
   final VoidCallback onToggleStatus;
@@ -419,6 +440,7 @@ class _ActionButtons extends StatelessWidget {
     required this.onEdit,
     required this.onView,
     required this.onApprove,
+    required this.onIdCard,
     required this.isActive,
     required this.isStatusLoading,
     required this.onToggleStatus,
@@ -483,6 +505,8 @@ class _ActionButtons extends StatelessWidget {
             ),
           ),
         ),
+        const SizedBox(width: 6),
+        btn(bg: Colors.teal, icon: Icons.badge, onTap: onIdCard, tooltip: 'ID Card'),
       ],
     );
   }

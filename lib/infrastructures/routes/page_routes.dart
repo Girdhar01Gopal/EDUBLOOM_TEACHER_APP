@@ -25,6 +25,7 @@ import '../../binding/addholdaycalenderbinding.dart';
 import '../../binding/addroutemasterbinding.dart';
 import '../../binding/addstudentbinding.dart';
 import '../../binding/addstudentdaycarebinding.dart';
+import '../../binding/admission_enquiry_QR_code_binding.dart';
 import '../../binding/all teachers attendance binding.dart';
 import '../../binding/all_fee_report_binding.dart';
 import '../../binding/all_fees_binding.dart';
@@ -57,6 +58,11 @@ import '../../binding/foundational_skills_binding.dart';
 import '../../binding/galleryvideobinding.dart';
 import '../../binding/grade_master_binding.dart';
 import '../../binding/home_work_binding.dart';
+import '../../binding/lead_source_type_binding.dart';
+import '../../binding/leads binding.dart';
+import '../../binding/leads follow up binding.dart';
+import '../../binding/leads status binding.dart';
+import '../../binding/leads_hub_binding.dart';
 import '../../binding/leave request binding.dart';
 import '../../binding/login_screen_binding.dart';
 import '../../binding/map_descriptors_binding.dart';
@@ -140,6 +146,7 @@ import '../../pages/adddaycarestudentview.dart';
 import '../../pages/addholidaycalender.dart';
 import '../../pages/addroutemasterscreen.dart';
 import '../../pages/addstudentmaster.dart';
+import '../../pages/admission_enquiry_QR_code_screen.dart';
 import '../../pages/all teachers attendance take screen.dart';
 import '../../pages/all_fee_report_screen.dart';
 import '../../pages/all_fees_screen.dart';
@@ -173,6 +180,11 @@ import '../../pages/galeryvideoview.dart';
 import '../../pages/grade_master_screen.dart';
 import '../../pages/home_work_screen.dart';
 import '../../pages/homepage.dart';
+import '../../pages/lead source type screen.dart';
+import '../../pages/lead status screen.dart';
+import '../../pages/leads follow up screen.dart';
+import '../../pages/leads screen.dart';
+import '../../pages/leads_hub_screen.dart';
 import '../../pages/leave request screen.dart';
 import '../../pages/logInpage.dart';
 import '../../pages/map_descriptors_master_screen.dart';
@@ -1045,6 +1057,50 @@ GetPage(
       page: () => LeaveRequestScreen(),
       binding: LeaveRequestBinding(),
       transition: Transition.leftToRight,
+    ),
+
+
+    GetPage(
+      name: RouteName.leadsHub,
+      page: () => LeadsHubScreen(),
+      transition: Transition.rightToLeft,
+      binding: LeadsHubBinding(),
+    ),
+
+
+    GetPage(
+      name: RouteName.leadSourceType,
+      page: () =>  LeadSourceTypeScreen(),
+      transition: Transition.rightToLeft,
+      binding: LeadSourceTypeBinding(),
+    ),
+
+    GetPage(
+      name: RouteName.leadFollowUp,
+      page: () =>  LeadFollowUpScreen(),
+      transition: Transition.rightToLeft,
+      binding: LeadFollowUpBinding(),
+    ),
+
+    GetPage(
+      name: RouteName.leadStatus,
+      page: () =>  LeadStatusScreen(),
+      transition: Transition.rightToLeft,
+      binding: LeadStatusBinding(),
+    ),
+
+    GetPage(
+      name: RouteName.leads,
+      page: () =>  LeadsScreen(),
+      transition: Transition.rightToLeft,
+      binding: LeadsBinding(),
+    ),
+
+    GetPage(
+      name: RouteName.admissionEnquiryQr,
+      page: () =>  AdmissionEnquiryQrScreen(),
+      transition: Transition.rightToLeft,
+      binding: AdmissionEnquiryQrBinding(),
     ),
 
   ];

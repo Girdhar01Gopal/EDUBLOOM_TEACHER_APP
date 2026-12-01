@@ -216,6 +216,23 @@ class AppUrl {
   static var notificationDownloadUrl = "Upload/Notification/";
   static var eventDownloadUrl = "Upload/Event/Images/";
 
+  static const postLeadSourceType =
+      "api/MasterApp/SourcetypePostApp"; // lead_source_type_controller.dart
+  static const viewLeadSourceType =
+      "api/MasterApp/ViewSourcetypeApp/"; // lead_source_type_controller.dart
+  static const leadSourceTypeActiveandInactive =
+      "api/MasterApp/SourcetypeActiveandInactive";
+
+  static const postLeadFollowUp = "api/MasterApp/FollowUpPostApp";
+  static const viewLeadFollowUp = "api/MasterApp/ViewFollowUpbyApp/";
+  static const leadFollowUpActiveandInactive = "api/MasterApp/FollowUpActiveandInactive";
+
+  static const postLeadStatus = "api/MasterApp/statusPostApp";
+  static const viewLeadStatus = "api/MasterApp/ViewStatusApp/";
+  static const leadStatusActiveandInactive = "api/MasterApp/StatusActiveandInactive";
+
+  static const postAddLead = "api/MasterApp/AddLeadsApp";
+  static const viewLeads = "api/MasterApp/ViewLeadsApp/";
 
 
   static var insertHomeworkAppTest = "api/CommumicationApp/InsertHomeworkApp";

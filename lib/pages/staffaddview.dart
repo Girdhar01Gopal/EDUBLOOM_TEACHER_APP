@@ -5,6 +5,8 @@ import 'package:get/get.dart';
 
 import '../controller/addstaffcontroller.dart';
 import '../models/staff_details_model15.dart';
+import '../utils/app_snackbar.dart';
+import 'staff_id_card_screen.dart';
 
 // Axis Bank brand color (maroon) — replaces teal everywhere in this file
 const Color kAxisMaroon = Color(0xFF97144D);
@@ -192,6 +194,23 @@ Widget _fileCol(String title, Rxn<PlatformFile> rx, Addstaffcontroller ctrl) {
 class ViewTeacherTab extends GetView<Addstaffcontroller> {
   const ViewTeacherTab({super.key});
 
+  // ── Staff ID Card screen kholta hai ───────────────────────────────────────
+  void _openIdCard(Addstaffcontroller ctrl, StaffDetail15Data staff) {
+    final id = staff.id;
+    if (id == null || id == 0) {
+      AppSnackbar.error('Invalid Staff ID');
+      return;
+    }
+    Get.to(
+          () => const StaffIdCardScreen(),
+      arguments: {
+        'staffId': id,
+        'schoolId': ctrl.schoolId,
+        'currentSession': ctrl.selectedSession.value?.session ?? '',
+      },
+    );
+  }
+
   void _openEditDialog(BuildContext context, Addstaffcontroller ctrl, StaffDetail15Data teacher) {
     ctrl.fillTeacherForDialogEdit(teacher);
 
@@ -377,6 +396,7 @@ class ViewTeacherTab extends GetView<Addstaffcontroller> {
                               onEdit: () => _openEditDialog(context, controller, t),
                               onView: () => controller.onTeacherView(t),   // ← eye icon
                               onApprove: () => controller.onTeacherApprove(t),
+                              onIdCard: () => _openIdCard(controller, t),  // ← ID card screen
                             )),
                           ]);
                         }),
@@ -393,16 +413,18 @@ class ViewTeacherTab extends GetView<Addstaffcontroller> {
   }
 }
 
-// ── Action Buttons: Edit (orange) + View (teal) ───────────────────────────────
+// ── Action Buttons: Edit (orange) + View (maroon) + ID Card (teal) ────────────
 class _ActionButtons extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onView;
   final VoidCallback onApprove;
+  final VoidCallback onIdCard;
 
   const _ActionButtons({
     required this.onEdit,
     required this.onView,
     required this.onApprove,
+    required this.onIdCard,
   });
 
   @override
@@ -438,6 +460,8 @@ class _ActionButtons extends StatelessWidget {
         btn(bg: Colors.orange, icon: Icons.edit, onTap: onEdit, tooltip: 'Edit'),
         const SizedBox(width: 6),
         btn(bg: kAxisMaroon, icon: Icons.visibility, onTap: onView, tooltip: 'View Details'),
+        const SizedBox(width: 6),
+        btn(bg: Colors.teal, icon: Icons.badge, onTap: onIdCard, tooltip: 'ID Card'),
       ],
     );
   }

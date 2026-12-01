@@ -38,6 +38,7 @@ dependencies:
   custom_refresh_indicator:
   cached_network_image:
   share_plus:
+  gal:
   extended_image:
   printing:
   number_to_words:

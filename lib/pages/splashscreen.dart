@@ -121,7 +121,7 @@ class _SplashContent extends StatelessWidget {
           ),
           SizedBox(height: 4.h),
           Text(
-            "Teacher App",
+            "Teacher/Staff App",
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.85),
               fontSize: 14.sp,

@@ -504,19 +504,26 @@ class _WelcomeBannerState extends State<_WelcomeBanner> with TickerProviderState
           );
         },
         child: Row(
+          mainAxisAlignment: MainAxisAlignment.start,
           children: [
             const _PulsingRingAvatar(),
             SizedBox(width: 16.w),
-            Expanded(
+            Flexible(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Obx(() => Text(
-                        "Welcome, ${widget.controller.schoolname.value}",
-                        style: TextStyle(fontSize: 17.sp, color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: 0.2),
-                      )),
+                      Flexible(
+                        child: Obx(() => Text(
+                          "Welcome, ${widget.controller.schoolname.value}",
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 17.sp, color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: 0.2),
+                        )),
+                      ),
                       SizedBox(width: 4.w),
                       Text("👋", style: TextStyle(fontSize: 17.sp)),
                     ],
@@ -532,6 +539,31 @@ class _WelcomeBannerState extends State<_WelcomeBanner> with TickerProviderState
                     child: Text("📅  $today", style: TextStyle(fontSize: 10.5.sp, color: Colors.white70, fontWeight: FontWeight.w500)),
                   ),
                 ],
+              ),
+            ),
+            SizedBox(width: 65.w),
+            // Admission Enquiry QR icon
+            _BounceTap(
+              onTap: () => Get.toNamed(RouteName.admissionEnquiryQr),
+              child: Container(
+                width: 56.w,
+                height: 56.w,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12.r),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.18),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  Icons.qr_code_2_rounded,
+                  color: _DS.tealDeep,
+                  size: 32.sp,
+                ),
               ),
             ),
           ],
