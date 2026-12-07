@@ -616,6 +616,18 @@ class _AllNotificationTabState extends State<AllNotificationTab> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
 
+  // 🆕 ADDED: pull to refresh state
+  bool _isRefreshing = false;
+
+  Future<void> _onRefresh() async {
+    _isRefreshing = true;
+    try {
+      await controller.fetchAllNotifications();
+    } finally {
+      _isRefreshing = false;
+    }
+  }
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -761,7 +773,8 @@ class _AllNotificationTabState extends State<AllNotificationTab> {
     return Padding(
       padding: EdgeInsets.all(16.r),
       child: Obx(() {
-        if (controller.isLoading.value) {
+        // 🆕 CHANGED: refresh ke time full-screen loader nahi dikhega
+        if (controller.isLoading.value && !_isRefreshing) {
           return const Center(child: CircularProgressIndicator());
         }
 
@@ -786,279 +799,301 @@ class _AllNotificationTabState extends State<AllNotificationTab> {
           children: [
             _buildSearchBar(),
             Expanded(
-              child: data.isEmpty
-                  ? Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+              // 🆕 ADDED: pull to refresh
+              child: RefreshIndicator(
+                color: axisMaroon,
+                onRefresh: _onRefresh,
+                child: data.isEmpty
+                    ? ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
                   children: [
-                    Icon(
-                      allData.isEmpty
-                          ? Icons.notifications_off_outlined
-                          : Icons.search_off_rounded,
-                      size: 60,
-                      color: Colors.grey.shade300,
-                    ),
-                    SizedBox(height: 12.h),
-                    Text(
-                      allData.isEmpty
-                          ? 'No notifications found'
-                          : 'No matching notifications',
-                      style: TextStyle(
-                          color: Colors.grey.shade500,
-                          fontSize: 15.sp,
-                          fontWeight: FontWeight.w600),
+                    SizedBox(
+                      height: 300.h,
+                      child: Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              allData.isEmpty
+                                  ? Icons.notifications_off_outlined
+                                  : Icons.search_off_rounded,
+                              size: 60,
+                              color: Colors.grey.shade300,
+                            ),
+                            SizedBox(height: 12.h),
+                            Text(
+                              allData.isEmpty
+                                  ? 'No notifications found'
+                                  : 'No matching notifications',
+                              style: TextStyle(
+                                  color: Colors.grey.shade500,
+                                  fontSize: 15.sp,
+                                  fontWeight: FontWeight.w600),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ],
-                ),
-              )
-                  : ListView.builder(
-                itemCount: data.length,
-                itemBuilder: (context, index) {
-                  final item = data[index];
+                )
+                    : ListView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  itemCount: data.length,
+                  itemBuilder: (context, index) {
+                    final item = data[index];
 
-                  final downloading = _isDownloading[index] ?? false;
-                  final progress = _downloadProgress[index] ?? 0.0;
+                    final downloading = _isDownloading[index] ?? false;
+                    final progress = _downloadProgress[index] ?? 0.0;
 
-                  final titleText = item.tittle ?? 'No Title';
-                  final className = item.className ?? 'N/A';
-                  final sectionName = item.sectionName ?? 'N/A';
-                  final messageText = item.message ?? 'No Message';
-                  final date = _formatDate(item.createDate ?? '');
+                    final titleText = item.tittle ?? 'No Title';
+                    final className = item.className ?? 'N/A';
+                    final sectionName = item.sectionName ?? 'N/A';
+                    final messageText = item.message ?? 'No Message';
+                    final date = _formatDate(item.createDate ?? '');
 
-                  return Container(
-                    margin: EdgeInsets.only(bottom: 14.h),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14.r),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.06),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Padding(
-                      padding: EdgeInsets.all(14.r),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                height: 34.r,
-                                width: 34.r,
-                                decoration: BoxDecoration(
-                                  color: axisMaroonShade50,
-                                  borderRadius: BorderRadius.circular(10.r),
+                    return Container(
+                      margin: EdgeInsets.only(bottom: 14.h),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14.r),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.06),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Padding(
+                        padding: EdgeInsets.all(14.r),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  height: 34.r,
+                                  width: 34.r,
+                                  decoration: BoxDecoration(
+                                    color: axisMaroonShade50,
+                                    borderRadius: BorderRadius.circular(10.r),
+                                  ),
+                                  child: Icon(
+                                    Icons.campaign_rounded,
+                                    color: axisMaroonShade700,
+                                    size: 18.sp,
+                                  ),
                                 ),
-                                child: Icon(
-                                  Icons.campaign_rounded,
-                                  color: axisMaroonShade700,
-                                  size: 18.sp,
-                                ),
-                              ),
-                              SizedBox(width: 10.w),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      titleText,
-                                      softWrap: true,
-                                      style: TextStyle(
-                                        fontSize: 15.sp,
-                                        fontWeight: FontWeight.w800,
+                                SizedBox(width: 10.w),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        titleText,
+                                        softWrap: true,
+                                        style: TextStyle(
+                                          fontSize: 15.sp,
+                                          fontWeight: FontWeight.w800,
+                                        ),
                                       ),
+                                      SizedBox(height: 2.h),
+                                      Text(
+                                        "Date: $date",
+                                        style: TextStyle(
+                                          fontSize: 12.sp,
+                                          color: Colors.grey.shade700,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            SizedBox(height: 8.h),
+                            Text(
+                              messageText,
+                              style: TextStyle(
+                                fontSize: 13.sp,
+                                color: Colors.grey.shade800,
+                                fontWeight: FontWeight.w700,
+                                height: 1.35,
+                              ),
+                            ),
+                            SizedBox(height: 10.h),
+                            Divider(color: Colors.grey.shade300, height: 1),
+                            SizedBox(height: 10.h),
+                            Text(
+                              'Class: $className',
+                              style: TextStyle(
+                                fontSize: 12.sp,
+                                color: Colors.grey.shade700,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            SizedBox(height: 4.h),
+                            Text(
+                              'Section: $sectionName',
+                              style: TextStyle(
+                                fontSize: 12.sp,
+                                color: Colors.grey.shade700,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            if (item.notificationfile?.isNotEmpty ??
+                                false) ...[
+                              SizedBox(height: 12.h),
+                              Divider(color: Colors.grey.shade200, height: 1),
+                              SizedBox(height: 10.h),
+
+                              // 🆕 ADDED: image direct card me dikhao
+                              if (_isImageFile(item.notificationfile!)) ...[
+                                GestureDetector(
+                                  onTap: () {
+                                    // tap karne par full screen zoom view
+                                    Get.dialog(
+                                      Dialog(
+                                        backgroundColor: Colors.black,
+                                        insetPadding: EdgeInsets.all(8.r),
+                                        child: Stack(
+                                          children: [
+                                            InteractiveViewer(
+                                              child: Image.network(
+                                                AppUrl.notificationFileUrl(
+                                                    item.notificationfile!),
+                                                fit: BoxFit.contain,
+                                              ),
+                                            ),
+                                            Positioned(
+                                              top: 4,
+                                              right: 4,
+                                              child: IconButton(
+                                                icon: const Icon(Icons.close,
+                                                    color: Colors.white),
+                                                onPressed: () => Get.back(),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(10.r),
+                                    child: Image.network(
+                                      AppUrl.notificationFileUrl(
+                                          item.notificationfile!),
+                                      width: double.infinity,
+                                      height: 180.h,
+                                      fit: BoxFit.cover,
+                                      loadingBuilder:
+                                          (ctx, child, progress) {
+                                        if (progress == null) return child;
+                                        return SizedBox(
+                                          height: 180.h,
+                                          child: const Center(
+                                            child:
+                                            CircularProgressIndicator(),
+                                          ),
+                                        );
+                                      },
+                                      errorBuilder: (ctx, err, stack) {
+                                        debugPrint("Image load error: $err");
+                                        return Container(
+                                          height: 100.h,
+                                          color: Colors.grey.shade200,
+                                          alignment: Alignment.center,
+                                          child: Icon(
+                                            Icons.broken_image_outlined,
+                                            color: Colors.grey.shade400,
+                                            size: 36,
+                                          ),
+                                        );
+                                      },
                                     ),
-                                    SizedBox(height: 2.h),
+                                  ),
+                                ),
+                                SizedBox(height: 10.h),
+                              ],
+
+                              if (downloading)
+                                Column(
+                                  crossAxisAlignment:
+                                  CrossAxisAlignment.stretch,
+                                  children: [
+                                    LinearProgressIndicator(
+                                      value: progress,
+                                      backgroundColor: Colors.grey.shade200,
+                                      color: axisMaroon,
+                                      minHeight: 6,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    SizedBox(height: 6.h),
                                     Text(
-                                      "Date: $date",
+                                      "Downloading ${(progress * 100).toStringAsFixed(0)}%",
                                       style: TextStyle(
-                                        fontSize: 12.sp,
-                                        color: Colors.grey.shade700,
-                                        fontWeight: FontWeight.w700,
+                                          fontSize: 12.sp,
+                                          color: axisMaroonShade700),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ],
+                                )
+                              else
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [
+                                    ElevatedButton.icon(
+                                      onPressed: () {
+                                        final rawFile =
+                                        item.notificationfile!;
+                                        final fileUrl =
+                                        AppUrl.notificationFileUrl(rawFile);
+                                        // sirf asli file ka naam (path hata ke)
+                                        final fileName =
+                                            rawFile.split('/').last;
+
+                                        debugPrint("⬇️ rawFile: $rawFile");
+                                        debugPrint("⬇️ fileUrl: $fileUrl");
+
+                                        _downloadAndShare(
+                                          url: fileUrl,
+                                          fileName: fileName,
+                                          index: index,
+                                          title: titleText,
+                                          className: className,
+                                          sectionName: sectionName,
+                                          message: messageText,
+                                          date: date,
+                                        );
+                                      },
+                                      icon: const Icon(Icons.download,
+                                          size: 18),
+                                      label: const Text("Download & Share"),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: axisMaroonShade700,
+                                        foregroundColor: Colors.white,
+                                        padding: EdgeInsets.symmetric(
+                                            horizontal: 14.w,
+                                            vertical: 10.h),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                          BorderRadius.circular(10.r),
+                                        ),
+                                        textStyle: TextStyle(fontSize: 13.sp),
                                       ),
                                     ),
                                   ],
                                 ),
-                              ),
                             ],
-                          ),
-                          SizedBox(height: 8.h),
-                          Text(
-                            messageText,
-                            style: TextStyle(
-                              fontSize: 13.sp,
-                              color: Colors.grey.shade800,
-                              fontWeight: FontWeight.w700,
-                              height: 1.35,
-                            ),
-                          ),
-                          SizedBox(height: 10.h),
-                          Divider(color: Colors.grey.shade300, height: 1),
-                          SizedBox(height: 10.h),
-                          Text(
-                            'Class: $className',
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              color: Colors.grey.shade700,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          SizedBox(height: 4.h),
-                          Text(
-                            'Section: $sectionName',
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              color: Colors.grey.shade700,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          if (item.notificationfile?.isNotEmpty ?? false) ...[
-                            SizedBox(height: 12.h),
-                            Divider(color: Colors.grey.shade200, height: 1),
-                            SizedBox(height: 10.h),
-
-                            // 🆕 ADDED: image direct card me dikhao
-                            if (_isImageFile(item.notificationfile!)) ...[
-                              GestureDetector(
-                                onTap: () {
-                                  // tap karne par full screen zoom view
-                                  Get.dialog(
-                                    Dialog(
-                                      backgroundColor: Colors.black,
-                                      insetPadding: EdgeInsets.all(8.r),
-                                      child: Stack(
-                                        children: [
-                                          InteractiveViewer(
-                                            child: Image.network(
-                                              AppUrl.notificationFileUrl(
-                                                  item.notificationfile!),
-                                              fit: BoxFit.contain,
-                                            ),
-                                          ),
-                                          Positioned(
-                                            top: 4,
-                                            right: 4,
-                                            child: IconButton(
-                                              icon: const Icon(Icons.close,
-                                                  color: Colors.white),
-                                              onPressed: () => Get.back(),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  );
-                                },
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(10.r),
-                                  child: Image.network(
-                                    AppUrl.notificationFileUrl(
-                                        item.notificationfile!),
-                                    width: double.infinity,
-                                    height: 180.h,
-                                    fit: BoxFit.cover,
-                                    loadingBuilder: (ctx, child, progress) {
-                                      if (progress == null) return child;
-                                      return SizedBox(
-                                        height: 180.h,
-                                        child: const Center(
-                                          child: CircularProgressIndicator(),
-                                        ),
-                                      );
-                                    },
-                                    errorBuilder: (ctx, err, stack) {
-                                      debugPrint("Image load error: $err");
-                                      return Container(
-                                        height: 100.h,
-                                        color: Colors.grey.shade200,
-                                        alignment: Alignment.center,
-                                        child: Icon(
-                                          Icons.broken_image_outlined,
-                                          color: Colors.grey.shade400,
-                                          size: 36,
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                ),
-                              ),
-                              SizedBox(height: 10.h),
-                            ],
-
-                            if (downloading)
-                              Column(
-                                crossAxisAlignment:
-                                CrossAxisAlignment.stretch,
-                                children: [
-                                  LinearProgressIndicator(
-                                    value: progress,
-                                    backgroundColor: Colors.grey.shade200,
-                                    color: axisMaroon,
-                                    minHeight: 6,
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  SizedBox(height: 6.h),
-                                  Text(
-                                    "Downloading ${(progress * 100).toStringAsFixed(0)}%",
-                                    style: TextStyle(
-                                        fontSize: 12.sp,
-                                        color: axisMaroonShade700),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ],
-                              )
-                            else
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.end,
-                                children: [
-                                  ElevatedButton.icon(
-                                    onPressed: () {
-                                      final rawFile = item.notificationfile!;
-                                      final fileUrl =
-                                      AppUrl.notificationFileUrl(rawFile);
-                                      // sirf asli file ka naam (path hata ke)
-                                      final fileName = rawFile.split('/').last;
-
-                                      debugPrint("⬇️ rawFile: $rawFile");
-                                      debugPrint("⬇️ fileUrl: $fileUrl");
-
-                                      _downloadAndShare(
-                                        url: fileUrl,
-                                        fileName: fileName,
-                                        index: index,
-                                        title: titleText,
-                                        className: className,
-                                        sectionName: sectionName,
-                                        message: messageText,
-                                        date: date,
-                                      );
-                                    },
-                                    icon: const Icon(Icons.download, size: 18),
-                                    label: const Text("Download & Share"),
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: axisMaroonShade700,
-                                      foregroundColor: Colors.white,
-                                      padding: EdgeInsets.symmetric(
-                                          horizontal: 14.w, vertical: 10.h),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius:
-                                        BorderRadius.circular(10.r),
-                                      ),
-                                      textStyle: TextStyle(fontSize: 13.sp),
-                                    ),
-                                  ),
-                                ],
-                              ),
                           ],
-                        ],
+                        ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
           ],

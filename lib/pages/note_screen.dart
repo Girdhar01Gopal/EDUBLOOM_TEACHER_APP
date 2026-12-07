@@ -667,6 +667,18 @@ class _ViewNoteTabState extends State<ViewNoteTab> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
 
+  // 🆕 ADDED: pull to refresh state
+  bool _isRefreshing = false;
+
+  Future<void> _onRefresh() async {
+    _isRefreshing = true;
+    try {
+      await controller.fetchVNotes();
+    } finally {
+      _isRefreshing = false;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -856,7 +868,8 @@ class _ViewNoteTabState extends State<ViewNoteTab> {
       // check ho raha hai (isLoading nahi), taaki class/section/subject
       // fetch chalte waqt yeh tab galat waqt par spinner na dikhaye.
       child: Obx(() {
-        if (controller.isNotesLoading.value) {
+        // 🆕 CHANGED: refresh ke time full-screen loader nahi dikhega
+        if (controller.isNotesLoading.value && !_isRefreshing) {
           return const Center(child: CircularProgressIndicator());
         }
 
@@ -881,332 +894,355 @@ class _ViewNoteTabState extends State<ViewNoteTab> {
           children: [
             _buildSearchBar(),
             Expanded(
-              child: data.isEmpty
-                  ? Center(
-                child: Text(
-                  allData.isEmpty
-                      ? 'No notes found'
-                      : 'No matching notes',
-                  style: TextStyle(
-                      color: Colors.grey.shade500,
-                      fontSize: 15.sp,
-                      fontWeight: FontWeight.w600),
-                ),
-              )
-                  : ListView.builder(
-                itemCount: data.length,
-                itemBuilder: (context, index) {
-                  final Dataa item = data[index];
-
-                  final subjectItem = _findSubjectById(item.subjectId);
-
-                  final classItem = _findClassById(item.classId);
-                  final sectionItem = _findSectionById(item.sectionId);
-
-                  final className = classItem?.className ?? 'N/A';
-                  final sectionName = sectionItem?.section ?? 'N/A';
-                  final subjectName = subjectItem?.subject ?? 'N/A';
-
-
-                  final noteMessage = item.remarks ?? 'No Remarks';
-                  final remarks = item.remarks ?? 'No Remarks';
-                  final date = formatDate(item.createDate ?? '');
-
-                  final downloading = _isDownloading[index] ?? false;
-                  final progress = _downloadProgress[index] ?? 0.0;
-
-                  final hasFile =
-                      item.notesFile != null && item.notesFile!.isNotEmpty;
-
-                  return Container(
-                    margin: EdgeInsets.only(bottom: 14.h),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14.r),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.06),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
+              // 🆕 ADDED: pull to refresh
+              child: RefreshIndicator(
+                color: axisMaroon,
+                onRefresh: _onRefresh,
+                child: data.isEmpty
+                    ? ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  children: [
+                    SizedBox(
+                      height: 300.h,
+                      child: Center(
+                        child: Text(
+                          allData.isEmpty
+                              ? 'No notes found'
+                              : 'No matching notes',
+                          style: TextStyle(
+                              color: Colors.grey.shade500,
+                              fontSize: 15.sp,
+                              fontWeight: FontWeight.w600),
                         ),
-                      ],
+                      ),
                     ),
-                    child: Padding(
-                      padding: EdgeInsets.all(14.r),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                height: 34.r,
-                                width: 34.r,
-                                decoration: BoxDecoration(
-                                  color: Colors.purple.shade50,
-                                  borderRadius: BorderRadius.circular(10.r),
-                                ),
-                                child: Icon(
-                                  Icons.menu_book,
-                                  color: Colors.purple.shade700,
-                                  size: 18.sp,
-                                ),
-                              ),
-                              SizedBox(width: 10.w),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Note: $noteMessage',
-                                      softWrap: true,
-                                      style: TextStyle(
-                                        fontSize: 15.sp,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                    SizedBox(height: 2.h),
-                                    Text(
-                                      "Date: $date",
-                                      style: TextStyle(
-                                        fontSize: 12.sp,
-                                        color: Colors.grey.shade700,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          SizedBox(height: 8.h),
-                          SizedBox(height: 10.h),
-                          Divider(color: Colors.grey.shade300, height: 1),
-                          SizedBox(height: 10.h),
+                  ],
+                )
+                    : ListView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  itemCount: data.length,
+                  itemBuilder: (context, index) {
+                    final Dataa item = data[index];
 
-                          Text(
-                            'Class: $className',
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              color: Colors.grey.shade700,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          SizedBox(height: 4.h),
-                          Text(
-                            'Section: $sectionName',
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              color: Colors.grey.shade700,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
+                    final subjectItem = _findSubjectById(item.subjectId);
 
-                          if (hasFile) ...[
-                            SizedBox(height: 12.h),
-                            Divider(color: Colors.grey.shade200, height: 1),
+                    final classItem = _findClassById(item.classId);
+                    final sectionItem = _findSectionById(item.sectionId);
+
+                    final className = classItem?.className ?? 'N/A';
+                    final sectionName = sectionItem?.section ?? 'N/A';
+                    final subjectName = subjectItem?.subject ?? 'N/A';
+
+
+                    final noteMessage = item.remarks ?? 'No Remarks';
+                    final remarks = item.remarks ?? 'No Remarks';
+                    final date = formatDate(item.createDate ?? '');
+
+                    final downloading = _isDownloading[index] ?? false;
+                    final progress = _downloadProgress[index] ?? 0.0;
+
+                    final hasFile =
+                        item.notesFile != null && item.notesFile!.isNotEmpty;
+
+                    return Container(
+                      margin: EdgeInsets.only(bottom: 14.h),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14.r),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.06),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Padding(
+                        padding: EdgeInsets.all(14.r),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  height: 34.r,
+                                  width: 34.r,
+                                  decoration: BoxDecoration(
+                                    color: Colors.purple.shade50,
+                                    borderRadius: BorderRadius.circular(10.r),
+                                  ),
+                                  child: Icon(
+                                    Icons.menu_book,
+                                    color: Colors.purple.shade700,
+                                    size: 18.sp,
+                                  ),
+                                ),
+                                SizedBox(width: 10.w),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Note: $noteMessage',
+                                        softWrap: true,
+                                        style: TextStyle(
+                                          fontSize: 15.sp,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                      SizedBox(height: 2.h),
+                                      Text(
+                                        "Date: $date",
+                                        style: TextStyle(
+                                          fontSize: 12.sp,
+                                          color: Colors.grey.shade700,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            SizedBox(height: 8.h),
+                            SizedBox(height: 10.h),
+                            Divider(color: Colors.grey.shade300, height: 1),
                             SizedBox(height: 10.h),
 
-                            // 🆕 ADDED: image direct card me dikhao
-                            if (_isImageFile(item.notesFile!)) ...[
-                              GestureDetector(
-                                onTap: () {
-                                  // tap karne par full screen zoom view
-                                  Get.dialog(
-                                    Dialog(
-                                      backgroundColor: Colors.black,
-                                      insetPadding: EdgeInsets.all(8.r),
-                                      child: Stack(
-                                        children: [
-                                          InteractiveViewer(
-                                            child: Image.network(
-                                              AppUrl.testNotesFileUrl(
-                                                  item.notesFile!),
-                                              fit: BoxFit.contain,
-                                            ),
-                                          ),
-                                          Positioned(
-                                            top: 4,
-                                            right: 4,
-                                            child: IconButton(
-                                              icon: const Icon(Icons.close,
-                                                  color: Colors.white),
-                                              onPressed: () => Get.back(),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  );
-                                },
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(10.r),
-                                  child: Image.network(
-                                    AppUrl.testNotesFileUrl(item.notesFile!),
-                                    width: double.infinity,
-                                    height: 180.h,
-                                    fit: BoxFit.cover,
-                                    loadingBuilder: (ctx, child, progress) {
-                                      if (progress == null) return child;
-                                      return SizedBox(
-                                        height: 180.h,
-                                        child: const Center(
-                                          child: CircularProgressIndicator(),
-                                        ),
-                                      );
-                                    },
-                                    errorBuilder: (ctx, err, stack) {
-                                      debugPrint("Image load error: $err");
-                                      return Container(
-                                        height: 100.h,
-                                        color: Colors.grey.shade200,
-                                        alignment: Alignment.center,
-                                        child: Icon(
-                                          Icons.broken_image_outlined,
-                                          color: Colors.grey.shade400,
-                                          size: 36,
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                ),
+                            Text(
+                              'Class: $className',
+                              style: TextStyle(
+                                fontSize: 12.sp,
+                                color: Colors.grey.shade700,
+                                fontWeight: FontWeight.w700,
                               ),
-                              SizedBox(height: 10.h),
-                            ],
+                            ),
+                            SizedBox(height: 4.h),
+                            Text(
+                              'Section: $sectionName',
+                              style: TextStyle(
+                                fontSize: 12.sp,
+                                color: Colors.grey.shade700,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
 
-                            // 🆕 ADDED: PDF ho to card me PDF tile dikhao (icon + file name)
-                            if (_isPdfFile(item.notesFile!)) ...[
-                              GestureDetector(
-                                // 🆕 ADDED: tap karne par PDF app ke andar khulegi
-                                onTap: () {
-                                  Get.to(() => NotePdfViewerScreen(
-                                    url: AppUrl.testNotesFileUrl(
-                                        item.notesFile!),
-                                    title: item.notesFile!.split('/').last,
-                                  ));
-                                },
-                                child: Container(
-                                  width: double.infinity,
-                                  padding: EdgeInsets.symmetric(
-                                      horizontal: 14.w, vertical: 16.h),
-                                  decoration: BoxDecoration(
-                                    color: Colors.red.shade50,
-                                    borderRadius: BorderRadius.circular(10.r),
-                                    border: Border.all(
-                                        color: Colors.red.shade100),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Icon(Icons.picture_as_pdf,
-                                          size: 40.sp,
-                                          color: Colors.red.shade400),
-                                      SizedBox(width: 12.w),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                          CrossAxisAlignment.start,
+                            if (hasFile) ...[
+                              SizedBox(height: 12.h),
+                              Divider(color: Colors.grey.shade200, height: 1),
+                              SizedBox(height: 10.h),
+
+                              // 🆕 ADDED: image direct card me dikhao
+                              if (_isImageFile(item.notesFile!)) ...[
+                                GestureDetector(
+                                  onTap: () {
+                                    // tap karne par full screen zoom view
+                                    Get.dialog(
+                                      Dialog(
+                                        backgroundColor: Colors.black,
+                                        insetPadding: EdgeInsets.all(8.r),
+                                        child: Stack(
                                           children: [
-                                            Text(
-                                              item.notesFile!.split('/').last,
-                                              softWrap: true,
-                                              style: TextStyle(
-                                                fontSize: 13.sp,
-                                                fontWeight: FontWeight.w700,
-                                                color: Colors.grey.shade800,
+                                            InteractiveViewer(
+                                              child: Image.network(
+                                                AppUrl.testNotesFileUrl(
+                                                    item.notesFile!),
+                                                fit: BoxFit.contain,
                                               ),
                                             ),
-                                            SizedBox(height: 4.h),
-                                            Text(
-                                              "PDF attached • Tap to open",
-                                              style: TextStyle(
-                                                fontSize: 12.sp,
-                                                color: Colors.red.shade400,
-                                                fontWeight: FontWeight.w600,
+                                            Positioned(
+                                              top: 4,
+                                              right: 4,
+                                              child: IconButton(
+                                                icon: const Icon(Icons.close,
+                                                    color: Colors.white),
+                                                onPressed: () => Get.back(),
                                               ),
                                             ),
                                           ],
                                         ),
                                       ),
-                                      Icon(Icons.open_in_new_rounded,
-                                          size: 20.sp,
-                                          color: Colors.red.shade300),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              SizedBox(height: 10.h),
-                            ],
-
-                            if (downloading)
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  LinearProgressIndicator(
-                                    value: progress,
-                                    backgroundColor: Colors.grey.shade200,
-                                    color: axisMaroon,
-                                    minHeight: 6,
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  SizedBox(height: 6.h),
-                                  Text(
-                                    "Downloading ${(progress * 100).toStringAsFixed(0)}%",
-                                    style: TextStyle(
-                                        fontSize: 12.sp,
-                                        color: axisMaroonShade700),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ],
-                              )
-                            else
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.end,
-                                children: [
-                                  ElevatedButton.icon(
-                                    onPressed: () {
-                                      final fileName = item.notesFile!;
-                                      final fileUrl =
-                                      AppUrl.testNotesFileUrl(fileName);
-
-                                      _downloadAndShare(
-                                        url: fileUrl,
-                                        fileName: fileName,
-                                        index: index,
-                                        className: className,
-                                        sectionName: sectionName,
-                                        noteTitle: noteMessage,
-                                        remarks: remarks,
-                                        date: date,
-                                      );
-                                    },
-                                    icon: const Icon(Icons.download, size: 18),
-                                    label: const Text("Download & Share"),
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: axisMaroonShade700,
-                                      foregroundColor: Colors.white,
-                                      padding: EdgeInsets.symmetric(
-                                          horizontal: 14.w, vertical: 10.h),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius:
-                                        BorderRadius.circular(10.r),
-                                      ),
-                                      textStyle: TextStyle(fontSize: 13.sp),
+                                    );
+                                  },
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(10.r),
+                                    child: Image.network(
+                                      AppUrl.testNotesFileUrl(item.notesFile!),
+                                      width: double.infinity,
+                                      height: 180.h,
+                                      fit: BoxFit.cover,
+                                      loadingBuilder:
+                                          (ctx, child, progress) {
+                                        if (progress == null) return child;
+                                        return SizedBox(
+                                          height: 180.h,
+                                          child: const Center(
+                                            child:
+                                            CircularProgressIndicator(),
+                                          ),
+                                        );
+                                      },
+                                      errorBuilder: (ctx, err, stack) {
+                                        debugPrint("Image load error: $err");
+                                        return Container(
+                                          height: 100.h,
+                                          color: Colors.grey.shade200,
+                                          alignment: Alignment.center,
+                                          child: Icon(
+                                            Icons.broken_image_outlined,
+                                            color: Colors.grey.shade400,
+                                            size: 36,
+                                          ),
+                                        );
+                                      },
                                     ),
                                   ),
-                                ],
+                                ),
+                                SizedBox(height: 10.h),
+                              ],
+
+                              // 🆕 ADDED: PDF ho to card me PDF tile dikhao (icon + file name)
+                              if (_isPdfFile(item.notesFile!)) ...[
+                                GestureDetector(
+                                  // 🆕 ADDED: tap karne par PDF app ke andar khulegi
+                                  onTap: () {
+                                    Get.to(() => NotePdfViewerScreen(
+                                      url: AppUrl.testNotesFileUrl(
+                                          item.notesFile!),
+                                      title: item.notesFile!.split('/').last,
+                                    ));
+                                  },
+                                  child: Container(
+                                    width: double.infinity,
+                                    padding: EdgeInsets.symmetric(
+                                        horizontal: 14.w, vertical: 16.h),
+                                    decoration: BoxDecoration(
+                                      color: Colors.red.shade50,
+                                      borderRadius:
+                                      BorderRadius.circular(10.r),
+                                      border: Border.all(
+                                          color: Colors.red.shade100),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Icon(Icons.picture_as_pdf,
+                                            size: 40.sp,
+                                            color: Colors.red.shade400),
+                                        SizedBox(width: 12.w),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                item.notesFile!
+                                                    .split('/')
+                                                    .last,
+                                                softWrap: true,
+                                                style: TextStyle(
+                                                  fontSize: 13.sp,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: Colors.grey.shade800,
+                                                ),
+                                              ),
+                                              SizedBox(height: 4.h),
+                                              Text(
+                                                "PDF attached • Tap to open",
+                                                style: TextStyle(
+                                                  fontSize: 12.sp,
+                                                  color: Colors.red.shade400,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        Icon(Icons.open_in_new_rounded,
+                                            size: 20.sp,
+                                            color: Colors.red.shade300),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(height: 10.h),
+                              ],
+
+                              if (downloading)
+                                Column(
+                                  crossAxisAlignment:
+                                  CrossAxisAlignment.stretch,
+                                  children: [
+                                    LinearProgressIndicator(
+                                      value: progress,
+                                      backgroundColor: Colors.grey.shade200,
+                                      color: axisMaroon,
+                                      minHeight: 6,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    SizedBox(height: 6.h),
+                                    Text(
+                                      "Downloading ${(progress * 100).toStringAsFixed(0)}%",
+                                      style: TextStyle(
+                                          fontSize: 12.sp,
+                                          color: axisMaroonShade700),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ],
+                                )
+                              else
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [
+                                    ElevatedButton.icon(
+                                      onPressed: () {
+                                        final fileName = item.notesFile!;
+                                        final fileUrl =
+                                        AppUrl.testNotesFileUrl(fileName);
+
+                                        _downloadAndShare(
+                                          url: fileUrl,
+                                          fileName: fileName,
+                                          index: index,
+                                          className: className,
+                                          sectionName: sectionName,
+                                          noteTitle: noteMessage,
+                                          remarks: remarks,
+                                          date: date,
+                                        );
+                                      },
+                                      icon: const Icon(Icons.download,
+                                          size: 18),
+                                      label: const Text("Download & Share"),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: axisMaroonShade700,
+                                        foregroundColor: Colors.white,
+                                        padding: EdgeInsets.symmetric(
+                                            horizontal: 14.w,
+                                            vertical: 10.h),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                          BorderRadius.circular(10.r),
+                                        ),
+                                        textStyle: TextStyle(fontSize: 13.sp),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                            ] else ...[
+                              SizedBox(height: 8.h),
+                              Text(
+                                "No file attached",
+                                style: TextStyle(color: Colors.grey.shade500),
                               ),
-                          ] else ...[
-                            SizedBox(height: 8.h),
-                            Text(
-                              "No file attached",
-                              style: TextStyle(color: Colors.grey.shade500),
-                            ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
           ],

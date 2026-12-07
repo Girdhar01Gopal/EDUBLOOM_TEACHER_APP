@@ -367,19 +367,32 @@ class ViewActivityScreen extends GetView<Behaviourcontroller> {
             final list = controller.filteredActivityList;
 
             if (controller.activityList.isEmpty) {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+              // 🆕 CHANGED: khali list me bhi pull to refresh chale
+              return RefreshIndicator(
+                color: axisMaroon,
+                onRefresh: controller.fetchActivityList,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
                   children: [
-                    Icon(Icons.inbox_rounded,
-                        size: 60, color: Colors.grey.shade300),
-                    const SizedBox(height: 12),
-                    Text(
-                      "No Activities Found",
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: Colors.grey.shade500,
-                        fontWeight: FontWeight.w500,
+                    SizedBox(
+                      height: 300.h,
+                      child: Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.inbox_rounded,
+                                size: 60, color: Colors.grey.shade300),
+                            const SizedBox(height: 12),
+                            Text(
+                              "No Activities Found",
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: Colors.grey.shade500,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -388,19 +401,32 @@ class ViewActivityScreen extends GetView<Behaviourcontroller> {
             }
 
             if (list.isEmpty) {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+              // 🆕 CHANGED: search me kuch na mile tab bhi pull to refresh chale
+              return RefreshIndicator(
+                color: axisMaroon,
+                onRefresh: controller.fetchActivityList,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
                   children: [
-                    Icon(Icons.search_off_rounded,
-                        size: 60, color: Colors.grey.shade300),
-                    const SizedBox(height: 12),
-                    Text(
-                      "No matching activities",
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: Colors.grey.shade500,
-                        fontWeight: FontWeight.w500,
+                    SizedBox(
+                      height: 300.h,
+                      child: Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.search_off_rounded,
+                                size: 60, color: Colors.grey.shade300),
+                            const SizedBox(height: 12),
+                            Text(
+                              "No matching activities",
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: Colors.grey.shade500,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -408,143 +434,149 @@ class ViewActivityScreen extends GetView<Behaviourcontroller> {
               );
             }
 
-            return ListView.builder(
-              padding: const EdgeInsets.all(14),
-              itemCount: list.length,
-              itemBuilder: (context, index) {
-                final act = list[index];
-                final from = _formatTime(act.fromTime);
-                final to = _formatTime(act.toTime);
-                final date = _formatDate(act.createDate);
+            // 🆕 ADDED: pull to refresh
+            return RefreshIndicator(
+              color: axisMaroon,
+              onRefresh: controller.fetchActivityList,
+              child: ListView.builder(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(14),
+                itemCount: list.length,
+                itemBuilder: (context, index) {
+                  final act = list[index];
+                  final from = _formatTime(act.fromTime);
+                  final to = _formatTime(act.toTime);
+                  final date = _formatDate(act.createDate);
 
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 14),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.pink.shade100.withOpacity(0.7),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    children: [
-                      // ── Gradient header ──
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 12),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              Colors.pink.shade400,
-                              Colors.pink.shade200,
-                            ],
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
-                          ),
-                          borderRadius: const BorderRadius.only(
-                            topLeft: Radius.circular(16),
-                            topRight: Radius.circular(16),
-                          ),
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.pink.shade100.withOpacity(0.7),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
                         ),
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(7),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.25),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.psychology_rounded,
-                                color: Colors.white,
-                                size: 18,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                act.behaviour ?? "No Activity",
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15,
-                                ),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.2),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(
-                                "#${index + 1}",
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      // ── Info rows ──
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 12),
-                        child: Column(
-                          children: [
-                            _infoRow(
-                              icon: Icons.person_rounded,
-                              iconColor: Colors.pink.shade300,
-                              label: "Student",
-                              value: act.studentName ?? "N/A",
-                            ),
-                            const SizedBox(height: 10),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _infoRowCompact(
-                                    icon: Icons.play_circle_outline_rounded,
-                                    iconColor: axisMaroon,
-                                    label: "From",
-                                    value: from.isEmpty ? "N/A" : from,
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: _infoRowCompact(
-                                    icon: Icons.stop_circle_outlined,
-                                    iconColor: Colors.orange,
-                                    label: "To",
-                                    value: to.isEmpty ? "N/A" : to,
-                                  ),
-                                ),
+                      ],
+                    ),
+                    child: Column(
+                      children: [
+                        // ── Gradient header ──
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 12),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                Colors.pink.shade400,
+                                Colors.pink.shade200,
                               ],
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
                             ),
-                            const SizedBox(height: 10),
-                            _infoRow(
-                              icon: Icons.calendar_today_rounded,
-                              iconColor: Colors.blue,
-                              label: "Date",
-                              value: date.isEmpty ? "N/A" : date,
+                            borderRadius: const BorderRadius.only(
+                              topLeft: Radius.circular(16),
+                              topRight: Radius.circular(16),
                             ),
-                          ],
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(7),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.25),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.psychology_rounded,
+                                  color: Colors.white,
+                                  size: 18,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  act.behaviour ?? "No Activity",
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 15,
+                                  ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.2),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  "#${index + 1}",
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                );
-              },
+
+                        // ── Info rows ──
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 12),
+                          child: Column(
+                            children: [
+                              _infoRow(
+                                icon: Icons.person_rounded,
+                                iconColor: Colors.pink.shade300,
+                                label: "Student",
+                                value: act.studentName ?? "N/A",
+                              ),
+                              const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _infoRowCompact(
+                                      icon: Icons.play_circle_outline_rounded,
+                                      iconColor: axisMaroon,
+                                      label: "From",
+                                      value: from.isEmpty ? "N/A" : from,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: _infoRowCompact(
+                                      icon: Icons.stop_circle_outlined,
+                                      iconColor: Colors.orange,
+                                      label: "To",
+                                      value: to.isEmpty ? "N/A" : to,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              _infoRow(
+                                icon: Icons.calendar_today_rounded,
+                                iconColor: Colors.blue,
+                                label: "Date",
+                                value: date.isEmpty ? "N/A" : date,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
             );
           }),
         ),

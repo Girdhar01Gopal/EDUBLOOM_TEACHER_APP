@@ -33,6 +33,29 @@ class _MapcategoryviewState extends State<Mapcategoryview>
   final TextEditingController _videoSearchController = TextEditingController();
   String _videoSearchQuery = '';
 
+  // 🆕 ADDED: pull to refresh state (dono tabs ke liye)
+  bool _isRefreshing = false;
+
+  // 🆕 ADDED: Photos tab pull to refresh
+  Future<void> _onRefreshPhotos() async {
+    _isRefreshing = true;
+    try {
+      await controller.fetchGalleryCategories();
+    } finally {
+      _isRefreshing = false;
+    }
+  }
+
+  // 🆕 ADDED: Videos tab pull to refresh
+  Future<void> _onRefreshVideos() async {
+    _isRefreshing = true;
+    try {
+      await controller.fetchMappedCategories();
+    } finally {
+      _isRefreshing = false;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -432,12 +455,26 @@ class _MapcategoryviewState extends State<Mapcategoryview>
   // ══════════════════════════════════════
   Widget _photosTab() {
     return Obx(() {
-      if (controller.isLoading.value) {
+      // 🆕 CHANGED: refresh ke time full-screen loader nahi dikhega
+      if (controller.isLoading.value && !_isRefreshing) {
         return const Center(child: CircularProgressIndicator());
       }
 
       if (controller.galleryCategories.isEmpty) {
-        return const Center(child: Text("No uploaded photos found"));
+        // 🆕 CHANGED: khali list me bhi pull to refresh chale
+        return RefreshIndicator(
+          color: const Color(0xFF97144D),
+          onRefresh: _onRefreshPhotos,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            children: [
+              SizedBox(
+                height: 300.h,
+                child: const Center(child: Text("No uploaded photos found")),
+              ),
+            ],
+          ),
+        );
       }
 
       // ─── Group by imageHeading ───
@@ -473,30 +510,44 @@ class _MapcategoryviewState extends State<Mapcategoryview>
             SizedBox(height: 12.h),
             _buildPhotoSearchBar(),
             Expanded(
-              child: groups.isEmpty
-                  ? Center(
-                child: Text(
-                  'No matching photos',
-                  style: TextStyle(
-                      color: Colors.grey.shade500,
-                      fontSize: 15.sp,
-                      fontWeight: FontWeight.w600),
+              // 🆕 ADDED: pull to refresh
+              child: RefreshIndicator(
+                color: const Color(0xFF97144D),
+                onRefresh: _onRefreshPhotos,
+                child: groups.isEmpty
+                    ? ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  children: [
+                    SizedBox(
+                      height: 300.h,
+                      child: Center(
+                        child: Text(
+                          'No matching photos',
+                          style: TextStyle(
+                              color: Colors.grey.shade500,
+                              fontSize: 15.sp,
+                              fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ),
+                  ],
+                )
+                    : GridView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.only(bottom: 12.r),
+                  itemCount: groups.length,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 1,
+                    mainAxisSpacing: 10.h,
+                    mainAxisExtent: 240.h,
+                  ),
+                  itemBuilder: (context, index) {
+                    final group = groups[index];
+                    final heading = group.key;
+                    final images = group.value;
+                    return _buildGroupedCard(heading, images);
+                  },
                 ),
-              )
-                  : GridView.builder(
-                padding: EdgeInsets.only(bottom: 12.r),
-                itemCount: groups.length,
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 1,
-                  mainAxisSpacing: 10.h,
-                  mainAxisExtent: 240.h,
-                ),
-                itemBuilder: (context, index) {
-                  final group = groups[index];
-                  final heading = group.key;
-                  final images = group.value;
-                  return _buildGroupedCard(heading, images);
-                },
               ),
             ),
           ],
@@ -680,11 +731,25 @@ class _MapcategoryviewState extends State<Mapcategoryview>
   // ══════════════════════════════════════
   Widget _videosTab() {
     return Obx(() {
-      if (controller.isLoading.value) {
+      // 🆕 CHANGED: refresh ke time full-screen loader nahi dikhega
+      if (controller.isLoading.value && !_isRefreshing) {
         return const Center(child: CircularProgressIndicator());
       }
       if (controller.mappedCategories.isEmpty) {
-        return const Center(child: Text("No videos found"));
+        // 🆕 CHANGED: khali list me bhi pull to refresh chale
+        return RefreshIndicator(
+          color: const Color(0xFF97144D),
+          onRefresh: _onRefreshVideos,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            children: [
+              SizedBox(
+                height: 300.h,
+                child: const Center(child: Text("No videos found")),
+              ),
+            ],
+          ),
+        );
       }
 
       // 🆕 ADDED: search filter (class / section / video url pe)
@@ -708,185 +773,203 @@ class _MapcategoryviewState extends State<Mapcategoryview>
             SizedBox(height: 12.h),
             _buildVideoSearchBar(),
             Expanded(
-              child: videos.isEmpty
-                  ? Center(
-                child: Text(
-                  'No matching videos',
-                  style: TextStyle(
-                      color: Colors.grey.shade500,
-                      fontSize: 15.sp,
-                      fontWeight: FontWeight.w600),
-                ),
-              )
-                  : ListView.builder(
-                padding: EdgeInsets.only(bottom: 12.r),
-                itemCount: videos.length,
-                itemBuilder: (context, index) {
-                  final item = videos[index];
-                  final videoUrl = item.videoUrl ?? '';
-                  final className = item.className ?? '';
-                  final sectionName = item.sectionName ?? '';
-
-                  return Card(
-                    elevation: 3,
-                    margin: EdgeInsets.symmetric(vertical: 8.h),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.r),
+              // 🆕 ADDED: pull to refresh
+              child: RefreshIndicator(
+                color: const Color(0xFF97144D),
+                onRefresh: _onRefreshVideos,
+                child: videos.isEmpty
+                    ? ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  children: [
+                    SizedBox(
+                      height: 300.h,
+                      child: Center(
+                        child: Text(
+                          'No matching videos',
+                          style: TextStyle(
+                              color: Colors.grey.shade500,
+                              fontSize: 15.sp,
+                              fontWeight: FontWeight.w600),
+                        ),
+                      ),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // ─── Thumbnail area ───
-                        Stack(
-                          children: [
-                            // 🆕 FIXED: wrapped in GestureDetector so tapping
-                            // the thumbnail / "Play Video" label actually
-                            // opens the video URL — this was completely
-                            // missing before (root cause of the bug).
-                            GestureDetector(
-                              onTap: () => _launchVideo(videoUrl),
-                              child: Container(
-                                height: 155.h,
-                                width: double.infinity,
-                                decoration: BoxDecoration(
-                                  color: Colors.black87,
-                                  borderRadius: BorderRadius.vertical(
-                                    top: Radius.circular(12.r),
-                                  ),
-                                ),
-                                child: Center(
-                                  child: Icon(
-                                    Icons.videocam_rounded,
-                                    size: 48.r,
-                                    color: Colors.white30,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            Positioned(
-                              bottom: 10.h,
-                              left: 10.w,
-                              child: GestureDetector(
-                                // 🆕 FIXED: "Play Video" label ab tap karne
-                                // par video open karega
+                  ],
+                )
+                    : ListView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.only(bottom: 12.r),
+                  itemCount: videos.length,
+                  itemBuilder: (context, index) {
+                    final item = videos[index];
+                    final videoUrl = item.videoUrl ?? '';
+                    final className = item.className ?? '';
+                    final sectionName = item.sectionName ?? '';
+
+                    return Card(
+                      elevation: 3,
+                      margin: EdgeInsets.symmetric(vertical: 8.h),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // ─── Thumbnail area ───
+                          Stack(
+                            children: [
+                              // 🆕 FIXED: wrapped in GestureDetector so tapping
+                              // the thumbnail / "Play Video" label actually
+                              // opens the video URL — this was completely
+                              // missing before (root cause of the bug).
+                              GestureDetector(
                                 onTap: () => _launchVideo(videoUrl),
                                 child: Container(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 10.w,
-                                    vertical: 6.h,
-                                  ),
+                                  height: 155.h,
+                                  width: double.infinity,
                                   decoration: BoxDecoration(
-                                    color: Colors.black54,
-                                    borderRadius: BorderRadius.circular(8.r),
+                                    color: Colors.black87,
+                                    borderRadius: BorderRadius.vertical(
+                                      top: Radius.circular(12.r),
+                                    ),
                                   ),
-                                  child: Row(
-                                    children: [
-                                      Icon(Icons.play_circle_fill,
-                                          size: 18.r, color: Colors.white),
-                                      SizedBox(width: 6.w),
-                                      Text(
-                                        "Play Video",
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 12.sp,
-                                        ),
-                                      ),
-                                    ],
+                                  child: Center(
+                                    child: Icon(
+                                      Icons.videocam_rounded,
+                                      size: 48.r,
+                                      color: Colors.white30,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                            Positioned(
-                              top: 8.h,
-                              right: 8.w,
-                              child: GestureDetector(
-                                onTap: () => shareVideo(videoUrl),
-                                child: Container(
-                                  padding: EdgeInsets.all(7.r),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black54,
-                                    borderRadius: BorderRadius.circular(8.r),
-                                  ),
-                                  child: Icon(
-                                    Icons.share_rounded,
-                                    size: 20.r,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        // ─── Info section ───
-                        Padding(
-                          padding: EdgeInsets.all(12.r),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if (className.isNotEmpty)
-                                Row(
-                                  children: [
-                                    Icon(Icons.class_rounded,
-                                        size: 16.r, color: const Color(0xFFAD1457)),
-                                    SizedBox(width: 6.w),
-                                    Text(
-                                      "Class: $className",
-                                      style: TextStyle(
-                                        fontSize: 13.sp,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              if (sectionName.isNotEmpty) ...[
-                                SizedBox(height: 4.h),
-                                Row(
-                                  children: [
-                                    Icon(Icons.people_rounded,
-                                        size: 16.r, color: const Color(0xFFAD1457)),
-                                    SizedBox(width: 6.w),
-                                    Text(
-                                      "Section: $sectionName",
-                                      style: TextStyle(fontSize: 13.sp),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                              if (videoUrl.isNotEmpty) ...[
-                                SizedBox(height: 8.h),
-                                // 🆕 FIXED: video URL row ab tap karne par
-                                // video open karega
-                                GestureDetector(
+                              Positioned(
+                                bottom: 10.h,
+                                left: 10.w,
+                                child: GestureDetector(
+                                  // 🆕 FIXED: "Play Video" label ab tap karne
+                                  // par video open karega
                                   onTap: () => _launchVideo(videoUrl),
-                                  child: Row(
-                                    children: [
-                                      Icon(Icons.link_rounded,
-                                          size: 15.r, color: Colors.blue),
-                                      SizedBox(width: 6.w),
-                                      Expanded(
-                                        child: Text(
-                                          videoUrl,
+                                  child: Container(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 10.w,
+                                      vertical: 6.h,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black54,
+                                      borderRadius:
+                                      BorderRadius.circular(8.r),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Icon(Icons.play_circle_fill,
+                                            size: 18.r, color: Colors.white),
+                                        SizedBox(width: 6.w),
+                                        Text(
+                                          "Play Video",
                                           style: TextStyle(
+                                            color: Colors.white,
                                             fontSize: 12.sp,
-                                            color: Colors.blue,
-                                            decoration:
-                                            TextDecoration.none,
                                           ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ),
-                              ],
+                              ),
+                              Positioned(
+                                top: 8.h,
+                                right: 8.w,
+                                child: GestureDetector(
+                                  onTap: () => shareVideo(videoUrl),
+                                  child: Container(
+                                    padding: EdgeInsets.all(7.r),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black54,
+                                      borderRadius:
+                                      BorderRadius.circular(8.r),
+                                    ),
+                                    child: Icon(
+                                      Icons.share_rounded,
+                                      size: 20.r,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ],
                           ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
+                          // ─── Info section ───
+                          Padding(
+                            padding: EdgeInsets.all(12.r),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (className.isNotEmpty)
+                                  Row(
+                                    children: [
+                                      Icon(Icons.class_rounded,
+                                          size: 16.r,
+                                          color: const Color(0xFFAD1457)),
+                                      SizedBox(width: 6.w),
+                                      Text(
+                                        "Class: $className",
+                                        style: TextStyle(
+                                          fontSize: 13.sp,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                if (sectionName.isNotEmpty) ...[
+                                  SizedBox(height: 4.h),
+                                  Row(
+                                    children: [
+                                      Icon(Icons.people_rounded,
+                                          size: 16.r,
+                                          color: const Color(0xFFAD1457)),
+                                      SizedBox(width: 6.w),
+                                      Text(
+                                        "Section: $sectionName",
+                                        style: TextStyle(fontSize: 13.sp),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                                if (videoUrl.isNotEmpty) ...[
+                                  SizedBox(height: 8.h),
+                                  // 🆕 FIXED: video URL row ab tap karne par
+                                  // video open karega
+                                  GestureDetector(
+                                    onTap: () => _launchVideo(videoUrl),
+                                    child: Row(
+                                      children: [
+                                        Icon(Icons.link_rounded,
+                                            size: 15.r, color: Colors.blue),
+                                        SizedBox(width: 6.w),
+                                        Expanded(
+                                          child: Text(
+                                            videoUrl,
+                                            style: TextStyle(
+                                              fontSize: 12.sp,
+                                              color: Colors.blue,
+                                              decoration:
+                                              TextDecoration.none,
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
           ],

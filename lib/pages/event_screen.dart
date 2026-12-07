@@ -566,6 +566,18 @@ class _ViewEventTabState extends State<ViewEventTab> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
 
+  // 🆕 ADDED: pull to refresh state
+  bool _isRefreshing = false;
+
+  Future<void> _onRefresh() async {
+    _isRefreshing = true;
+    try {
+      await controller.fetchVEvents();
+    } finally {
+      _isRefreshing = false;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -757,7 +769,8 @@ class _ViewEventTabState extends State<ViewEventTab> {
     return Padding(
       padding: EdgeInsets.all(16.r),
       child: Obx(() {
-        if (controller.isLoading.value) {
+        // 🆕 CHANGED: refresh ke time full-screen loader nahi dikhega
+        if (controller.isLoading.value && !_isRefreshing) {
           return const Center(child: CircularProgressIndicator());
         }
 
@@ -784,195 +797,220 @@ class _ViewEventTabState extends State<ViewEventTab> {
           children: [
             _buildSearchBar(),
             Expanded(
-              child: events.isEmpty
-                  ? Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+              // 🆕 ADDED: pull to refresh
+              child: RefreshIndicator(
+                color: kAxisMaroon,
+                onRefresh: _onRefresh,
+                child: events.isEmpty
+                    ? ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
                   children: [
-                    Icon(
-                      allEvents.isEmpty
-                          ? Icons.event_busy_outlined
-                          : Icons.search_off_rounded,
-                      size: 60,
-                      color: Colors.grey.shade300,
-                    ),
-                    SizedBox(height: 12.h),
-                    Text(
-                      allEvents.isEmpty
-                          ? 'No data found'
-                          : 'No matching events',
-                      style: TextStyle(
-                          color: Colors.grey.shade500,
-                          fontSize: 15.sp,
-                          fontWeight: FontWeight.w600),
+                    SizedBox(
+                      height: 300.h,
+                      child: Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              allEvents.isEmpty
+                                  ? Icons.event_busy_outlined
+                                  : Icons.search_off_rounded,
+                              size: 60,
+                              color: Colors.grey.shade300,
+                            ),
+                            SizedBox(height: 12.h),
+                            Text(
+                              allEvents.isEmpty
+                                  ? 'No data found'
+                                  : 'No matching events',
+                              style: TextStyle(
+                                  color: Colors.grey.shade500,
+                                  fontSize: 15.sp,
+                                  fontWeight: FontWeight.w600),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ],
-                ),
-              )
-                  : ListView.builder(
-                itemCount: events.length,
-                itemBuilder: (context, index) {
-                  final item = events[index];
+                )
+                    : ListView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  itemCount: events.length,
+                  itemBuilder: (context, index) {
+                    final item = events[index];
 
-                  final createdBy = (item.createBy ?? '').trim();
-                  final createdByText = createdBy.isEmpty ? 'N/A' : createdBy;
+                    final createdBy = (item.createBy ?? '').trim();
+                    final createdByText =
+                    createdBy.isEmpty ? 'N/A' : createdBy;
 
-                  final pic = (item.eventPic ?? '').trim();
-                  final hasPic = pic.isNotEmpty;
+                    final pic = (item.eventPic ?? '').trim();
+                    final hasPic = pic.isNotEmpty;
 
-                  final downloading = _isDownloading[index] ?? false;
-                  final progress = _downloadProgress[index] ?? 0.0;
+                    final downloading = _isDownloading[index] ?? false;
+                    final progress = _downloadProgress[index] ?? 0.0;
 
-                  return Card(
-                    margin: EdgeInsets.symmetric(vertical: 8.h),
-                    elevation: 5,
-                    color: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
-                    child: Padding(
-                      padding: EdgeInsets.all(16.r),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // 🆕 CHANGED: image ko GestureDetector me wrap kiya —
-                              // tap karne par full screen + zoom khulega
-                              GestureDetector(
-                                onTap: hasPic
-                                    ? () => _showFullImage(
-                                    AppUrl.eventFileUrlTest(pic))
-                                    : null,
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(12.r),
-                                  child: hasPic
-                                      ? Image.network(
-                                    AppUrl.eventFileUrlTest(pic),
-                                    width: 100.w,
-                                    height: 100.h,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => Container(
+                    return Card(
+                      margin: EdgeInsets.symmetric(vertical: 8.h),
+                      elevation: 5,
+                      color: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                      child: Padding(
+                        padding: EdgeInsets.all(16.r),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                // 🆕 CHANGED: image ko GestureDetector me wrap kiya —
+                                // tap karne par full screen + zoom khulega
+                                GestureDetector(
+                                  onTap: hasPic
+                                      ? () => _showFullImage(
+                                      AppUrl.eventFileUrlTest(pic))
+                                      : null,
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(12.r),
+                                    child: hasPic
+                                        ? Image.network(
+                                      AppUrl.eventFileUrlTest(pic),
+                                      width: 100.w,
+                                      height: 100.h,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) =>
+                                          Container(
+                                            width: 100.w,
+                                            height: 100.h,
+                                            color: Colors.grey[300],
+                                            child: const Icon(
+                                                Icons.broken_image,
+                                                color: Colors.white,
+                                                size: 40),
+                                          ),
+                                    )
+                                        : Container(
                                       width: 100.w,
                                       height: 100.h,
                                       color: Colors.grey[300],
-                                      child: const Icon(Icons.broken_image,
+                                      child: const Icon(Icons.image,
                                           color: Colors.white, size: 40),
                                     ),
-                                  )
-                                      : Container(
-                                    width: 100.w,
-                                    height: 100.h,
-                                    color: Colors.grey[300],
-                                    child: const Icon(Icons.image,
-                                        color: Colors.white, size: 40),
                                   ),
                                 ),
-                              ),
-                              SizedBox(width: 16.w),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment:
-                                  CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      item.eventName ?? 'N/A',
-                                      style: TextStyle(
-                                        fontSize: 16.sp,
-                                        fontWeight: FontWeight.bold,
+                                SizedBox(width: 16.w),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        item.eventName ?? 'N/A',
+                                        style: TextStyle(
+                                          fontSize: 16.sp,
+                                          fontWeight: FontWeight.bold,
+                                        ),
                                       ),
+                                      SizedBox(height: 6.h),
+                                      Text(
+                                          'Place: ${item.eventPlace ?? 'N/A'}',
+                                          style: TextStyle(fontSize: 14.sp)),
+                                      Text(
+                                          'Class: ${item.className ?? 'N/A'} - ${item.sectionName ?? 'N/A'}',
+                                          style: TextStyle(
+                                              fontSize: 12.sp,
+                                              color: Colors.teal.shade700)),
+                                      SizedBox(height: 4.h),
+                                      Text(
+                                          'Desc: ${item.description ?? 'N/A'}',
+                                          style: TextStyle(fontSize: 12.sp)),
+                                      SizedBox(height: 6.h),
+                                      Text(
+                                          'Date: ${formatDate(item.eventDate)}',
+                                          style: TextStyle(fontSize: 12.sp)),
+                                      SizedBox(height: 4.h),
+                                      Text('Created By: $createdByText',
+                                          style: TextStyle(fontSize: 12.sp)),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (hasPic) ...[
+                              SizedBox(height: 12.h),
+                              Divider(color: Colors.grey.shade200, height: 1),
+                              SizedBox(height: 10.h),
+                              if (downloading)
+                                Column(
+                                  crossAxisAlignment:
+                                  CrossAxisAlignment.stretch,
+                                  children: [
+                                    LinearProgressIndicator(
+                                      value: progress,
+                                      backgroundColor: Colors.grey.shade200,
+                                      color: kAxisMaroon,
+                                      minHeight: 6,
+                                      borderRadius: BorderRadius.circular(4),
                                     ),
                                     SizedBox(height: 6.h),
-                                    Text('Place: ${item.eventPlace ?? 'N/A'}',
-                                        style: TextStyle(fontSize: 14.sp)),
-                                    Text('Class: ${item.className ?? 'N/A'} - ${item.sectionName ?? 'N/A'}',
-                                        style: TextStyle(fontSize: 12.sp, color: Colors.teal.shade700)),
-                                    SizedBox(height: 4.h),
-                                    Text('Desc: ${item.description ?? 'N/A'}',
-                                        style: TextStyle(fontSize: 12.sp)),
-                                    SizedBox(height: 6.h),
                                     Text(
-                                        'Date: ${formatDate(item.eventDate)}',
-                                        style: TextStyle(fontSize: 12.sp)),
-                                    SizedBox(height: 4.h),
-                                    Text('Created By: $createdByText',
-                                        style: TextStyle(fontSize: 12.sp)),
+                                      "Downloading ${(progress * 100).toStringAsFixed(0)}%",
+                                      style: TextStyle(
+                                          fontSize: 12.sp,
+                                          color: kAxisMaroon),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ],
+                                )
+                              else
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [
+                                    ElevatedButton.icon(
+                                      onPressed: () {
+                                        final fileUrl =
+                                        AppUrl.eventFileUrlTest(pic);
+                                        _downloadAndShare(
+                                          url: fileUrl,
+                                          fileName: pic,
+                                          index: index,
+                                          eventName: item.eventName ?? 'N/A',
+                                          eventPlace:
+                                          item.eventPlace ?? 'N/A',
+                                          description:
+                                          item.description ?? 'N/A',
+                                          eventDate:
+                                          formatDate(item.eventDate),
+                                          createdBy: createdByText,
+                                        );
+                                      },
+                                      icon: const Icon(Icons.download,
+                                          size: 18),
+                                      label: const Text("Download & Share"),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: kAxisMaroon,
+                                        foregroundColor: Colors.white,
+                                        padding: EdgeInsets.symmetric(
+                                            horizontal: 14.w,
+                                            vertical: 10.h),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                          BorderRadius.circular(10.r),
+                                        ),
+                                        textStyle: TextStyle(fontSize: 13.sp),
+                                      ),
+                                    ),
                                   ],
                                 ),
-                              ),
                             ],
-                          ),
-                          if (hasPic) ...[
-                            SizedBox(height: 12.h),
-                            Divider(color: Colors.grey.shade200, height: 1),
-                            SizedBox(height: 10.h),
-                            if (downloading)
-                              Column(
-                                crossAxisAlignment:
-                                CrossAxisAlignment.stretch,
-                                children: [
-                                  LinearProgressIndicator(
-                                    value: progress,
-                                    backgroundColor: Colors.grey.shade200,
-                                    color: kAxisMaroon,
-                                    minHeight: 6,
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  SizedBox(height: 6.h),
-                                  Text(
-                                    "Downloading ${(progress * 100).toStringAsFixed(0)}%",
-                                    style: TextStyle(
-                                        fontSize: 12.sp,
-                                        color: kAxisMaroon),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ],
-                              )
-                            else
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.end,
-                                children: [
-                                  ElevatedButton.icon(
-                                    onPressed: () {
-                                      final fileUrl = AppUrl.eventFileUrlTest(pic);
-                                      _downloadAndShare(
-                                        url: fileUrl,
-                                        fileName: pic,
-                                        index: index,
-                                        eventName: item.eventName ?? 'N/A',
-                                        eventPlace: item.eventPlace ?? 'N/A',
-                                        description:
-                                        item.description ?? 'N/A',
-                                        eventDate:
-                                        formatDate(item.eventDate),
-                                        createdBy: createdByText,
-                                      );
-                                    },
-                                    icon:
-                                    const Icon(Icons.download, size: 18),
-                                    label: const Text("Download & Share"),
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: kAxisMaroon,
-                                      foregroundColor: Colors.white,
-                                      padding: EdgeInsets.symmetric(
-                                          horizontal: 14.w,
-                                          vertical: 10.h),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius:
-                                        BorderRadius.circular(10.r),
-                                      ),
-                                      textStyle: TextStyle(fontSize: 13.sp),
-                                    ),
-                                  ),
-                                ],
-                              ),
                           ],
-                        ],
+                        ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
           ],
