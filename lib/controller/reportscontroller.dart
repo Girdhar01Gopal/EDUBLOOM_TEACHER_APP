@@ -46,6 +46,8 @@ const List<_TileSpec> _tileSpecs = [
       RouteName.feePaymentDetailsReports, ['FeesReceipt', 'TodayFeeLedger']),
   _TileSpec("Yearly Reports Students", Icons.account_balance_rounded, Color.fromARGB(255, 156, 194, 17),
       RouteName.studentwiseyearlyreport, ['all_month_fees_reports']),
+  _TileSpec("All Fees", Icons.monetization_on_rounded, Color(0xFF1565C0),
+      RouteName.allFees, ['allfees']),
 ];
 
 class Reportscontroller extends GetxController {

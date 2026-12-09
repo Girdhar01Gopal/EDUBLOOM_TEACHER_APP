@@ -55,10 +55,10 @@ const List<_TileSpec> _tileSpecs = [
       RouteName.subjectclassassign, ['SubjectAssignClass']),
   _TileSpec("Transport Fee", Icons.directions_bus_rounded, Color(0xFF546E7A), Color(0xFFECEFF1),
       RouteName.transportFee, ['TransportFees']),
-  _TileSpec("Add Grade", Icons.menu_book_rounded, Color(0xFFFFB300), Color(0xFFE8EAF6),
-      RouteName.grademaster, ['GradeMaster', 'Grade', 'AddGrade']),
-  _TileSpec("Day Care Duration", Icons.menu_book_rounded, Color(0xFFFFB300), Color(0xFFE8EAF6),
-      RouteName.daycaredurationmaster, ['GradeMaster', 'Grade', 'AddGrade']),
+  _TileSpec("Add Grade", Icons.grade_rounded, Color(0xFFFFB300), Color(0xFFFFF8E1),
+      RouteName.grademaster, ['AddGrade']),
+  _TileSpec("Day Care Duration", Icons.timelapse_rounded, Color(0xFF5E35B1), Color(0xFFEDE7F6),
+      RouteName.daycaredurationmaster, ['DaycareDurations']),
 ];
 
 class Mastercontroller extends GetxController {

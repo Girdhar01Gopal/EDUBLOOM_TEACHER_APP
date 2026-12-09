@@ -519,6 +519,9 @@ class _LeadCard extends GetView<LeadsController> {
   final Lead item;
   const _LeadCard({required this.item});
 
+  // EDIT HIDDEN: edit abhi disabled hai (backend update support nahi karta).
+  // Wapas chalu karne ke liye niche ke commented code ko uncomment karo.
+  // ignore: unused_element
   void _edit(BuildContext context) {
     controller.loadForEdit(item);
     DefaultTabController.of(context).animateTo(0);
@@ -540,7 +543,7 @@ class _LeadCard extends GetView<LeadsController> {
           border: Border.all(color: Colors.grey.shade300),
         ),
         // Left: all info (takes remaining width).
-        // Right: edit button, always pinned to the top-right corner.
+        // Right: edit button (currently hidden/commented out).
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -595,20 +598,22 @@ class _LeadCard extends GetView<LeadsController> {
                 ],
               ),
             ),
-            const SizedBox(width: 10),
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: Colors.orange,
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: IconButton(
-                padding: EdgeInsets.zero,
-                icon: const Icon(Icons.edit, color: Colors.white, size: 18),
-                onPressed: () => _edit(context),
-              ),
-            ),
+
+            // ───── EDIT ICON (HIDDEN) ─────
+            // const SizedBox(width: 10),
+            // Container(
+            //   width: 34,
+            //   height: 34,
+            //   decoration: BoxDecoration(
+            //     color: Colors.orange,
+            //     borderRadius: BorderRadius.circular(4),
+            //   ),
+            //   child: IconButton(
+            //     padding: EdgeInsets.zero,
+            //     icon: const Icon(Icons.edit, color: Colors.white, size: 18),
+            //     onPressed: () => _edit(context),
+            //   ),
+            // ),
           ],
         ),
       ),
@@ -661,17 +666,19 @@ class _LeadCard extends GetView<LeadsController> {
             onPressed: () => Navigator.of(dialogContext).pop(),
             child: const Text("Close", style: TextStyle(color: _kMaroon)),
           ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              _edit(context);
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.orange,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text("Edit"),
-          ),
+
+          // ───── EDIT BUTTON IN DIALOG (HIDDEN) ─────
+          // ElevatedButton(
+          //   onPressed: () {
+          //     Navigator.of(dialogContext).pop();
+          //     _edit(context);
+          //   },
+          //   style: ElevatedButton.styleFrom(
+          //     backgroundColor: Colors.orange,
+          //     foregroundColor: Colors.white,
+          //   ),
+          //   child: const Text("Edit"),
+          // ),
         ],
       ),
     );
