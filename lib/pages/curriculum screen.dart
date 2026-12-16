@@ -11,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart'; // 🆕 ADDED: PDF viewer
 
 import '../controller/curriculum controller.dart';
+import '../controller/home_page_controller.dart';
 import '../models/classmodel.dart';
 import '../models/sectionmodel.dart';
 import '../res/app_url.dart';
@@ -30,44 +31,70 @@ class CurriculumScreen extends GetView<CurriculumController> {
 
   @override
   Widget build(BuildContext context) {
+    final accessible = accessibleChildNames('Communication');
+    final bool showView = accessible.contains('ViewCurriculum');
+    final bool showAdd = accessible.contains('Curriculum');
+
+    final List<Tab> tabs = [];
+    final List<Widget> tabViews = [];
+
+    if (showView) {
+      tabs.add(const Tab(icon: Icon(Icons.view_list), text: "View Curriculum"));
+      tabViews.add(const ViewCurriculumTab());
+    }
+    if (showAdd) {
+      tabs.add(const Tab(icon: Icon(Icons.add), text: "Add Curriculum"));
+      tabViews.add(const AddCurriculumTab());
+    }
+
+    if (tabs.isEmpty) {
+      return Scaffold(
+        backgroundColor: Colors.grey[100],
+        appBar: _appBar(),
+        body: const Center(
+          child: Text('You do not have access to this module.'),
+        ),
+      );
+    }
+
     return DefaultTabController(
-      length: 2,
+      length: tabs.length,
       child: Scaffold(
         backgroundColor: Colors.grey[100],
-        appBar: AppBar(
-          backgroundColor: axisMaroonShade800,
-          title: const Text(
-            "📚 Curriculum",
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
-          ),
-          centerTitle: true,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back, color: Colors.white),
-            onPressed: Get.back,
-          ),
-          bottom: TabBar(
+        appBar: _appBar(
+          bottom: tabs.length > 1
+              ? TabBar(
             indicatorColor: Colors.white,
             indicatorWeight: 3,
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white70,
-            labelStyle: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600),
-            tabs: const [
-              Tab(icon: Icon(Icons.add), text: "Add Curriculum"),
-              Tab(icon: Icon(Icons.view_list), text: "View Curriculum"),
-            ],
-          ),
+            labelStyle:
+            TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600),
+            tabs: tabs,
+          )
+              : null,
         ),
-        body: const TabBarView(
-          children: [
-            AddCurriculumTab(),
-            ViewCurriculumTab(),
-          ],
-        ),
+        body: TabBarView(children: tabViews),
       ),
     );
   }
-}
 
+  AppBar _appBar({PreferredSizeWidget? bottom}) {
+    return AppBar(
+      backgroundColor: axisMaroonShade800,
+      title: const Text(
+        "📚 Curriculum",
+        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+      ),
+      centerTitle: true,
+      leading: IconButton(
+        icon: const Icon(Icons.arrow_back, color: Colors.white),
+        onPressed: Get.back,
+      ),
+      bottom: bottom,
+    );
+  }
+}
 // ========================== ADD CURRICULUM TAB ==========================
 class AddCurriculumTab extends StatefulWidget {
   const AddCurriculumTab({super.key});

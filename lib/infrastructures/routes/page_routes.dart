@@ -222,6 +222,7 @@ import '../../pages/stationary_fee print.dart';
 import '../../pages/stationary_fee_action_screen.dart';
 import '../../pages/stationary_fee_student_screen.dart';
 import '../../pages/stationary_inventory_screen.dart';
+import '../../pages/student_import_screen.dart';
 import '../../pages/student_screen.dart';
 import '../../pages/student_wise_fee_screen.dart';
 import '../../pages/student_wise_yearly_report_screen.dart';
@@ -1101,6 +1102,12 @@ GetPage(
       page: () =>  AdmissionEnquiryQrScreen(),
       transition: Transition.rightToLeft,
       binding: AdmissionEnquiryQrBinding(),
+    ),
+
+    GetPage(
+      name: RouteName.students_import_screen,
+      page: () => const StudentsImportScreen(),
+      transition: Transition.leftToRight,
     ),
 
   ];

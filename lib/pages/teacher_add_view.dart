@@ -24,17 +24,17 @@ class AddTeacherView extends GetView<TeacherAddController> {
     final List<Tab> tabs = [];
     final List<Widget> tabViews = [];
 
-    if (showAdd) {
-      tabs.add(const Tab(
-          icon: Icon(Icons.person_add, color: Colors.white),
-          text: "Add Teacher"));
-      tabViews.add(const AddTeacherTab());
-    }
     if (showView) {
       tabs.add(const Tab(
           icon: Icon(Icons.view_list, color: Colors.white),
           text: "View Teacher"));
       tabViews.add(const ViewTeacherTab());
+    }
+    if (showAdd) {
+      tabs.add(const Tab(
+          icon: Icon(Icons.person_add, color: Colors.white),
+          text: "Add Teacher"));
+      tabViews.add(const AddTeacherTab());
     }
 
     // Agar dono ka access nahi hai to empty-state dikhado

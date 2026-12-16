@@ -2,14 +2,62 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../controller/grade_master_controller.dart';
+import '../controller/home_page_controller.dart'; // ✅ accessibleChildNames
+
+// ✅ Access names (Master module ke children me match honge)
+// NOTE: Backend me jo activityName ho wahi yahan daalna.
+const String kGradeActivity = 'AddGrade';
+const String kViewGradeActivity = 'ViewGrade';
+const String kAddGradeActivity = 'AddGradeTab';
 
 class GradeMasterScreen extends GetView<GradeMasterController> {
   const GradeMasterScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    // ✅ Access check
+    final accessible = accessibleChildNames('Master');
+    final bool hasSpecific = accessible.contains(kViewGradeActivity) ||
+        accessible.contains(kAddGradeActivity);
+    final bool hasGeneral = accessible.contains(kGradeActivity);
+
+    // Agar specific names nahi aaye lekin "AddGrade" ka access hai -> dono dikhao
+    final bool canView = hasSpecific
+        ? accessible.contains(kViewGradeActivity)
+        : hasGeneral;
+    final bool canAdd = hasSpecific
+        ? accessible.contains(kAddGradeActivity)
+        : hasGeneral;
+
+    // ✅ Order: View pehle, Add baad me
+    final List<Tab> tabs = [];
+    final List<Widget> views = [];
+
+    if (canView) {
+      tabs.add(const Tab(icon: Icon(Icons.view_list), text: "View"));
+      views.add(const ViewGradeTab());
+    }
+    if (canAdd) {
+      tabs.add(const Tab(icon: Icon(Icons.add), text: "Add"));
+      views.add(const AddGradeTab());
+    }
+
+    // ✅ Koi access nahi
+    if (tabs.isEmpty) {
+      return Scaffold(
+        backgroundColor: Colors.grey[100],
+        appBar: AppBar(
+          title: const Text("Grade Master", style: TextStyle(color: Colors.white)),
+          centerTitle: true,
+          backgroundColor: const Color(0xFF97144D),
+          iconTheme: const IconThemeData(color: Colors.white),
+        ),
+        body: const Center(child: Text('🚫 You do not have access')),
+      );
+    }
+
     return DefaultTabController(
-      length: 2,
+      length: tabs.length,
       child: Scaffold(
         backgroundColor: Colors.grey[100],
         appBar: AppBar(
@@ -17,20 +65,14 @@ class GradeMasterScreen extends GetView<GradeMasterController> {
           centerTitle: true,
           backgroundColor: const Color(0xFF97144D),
           iconTheme: const IconThemeData(color: Colors.white),
-          bottom: const TabBar(
+          bottom: TabBar(
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white,
-            tabs: [
-              Tab(icon: Icon(Icons.add), text: "Add"),
-              Tab(icon: Icon(Icons.view_list), text: "View"),
-            ],
+            tabs: tabs,
           ),
         ),
-        body: const TabBarView(
-          children: [
-            AddGradeTab(),
-            ViewGradeTab(),
-          ],
+        body: TabBarView(
+          children: views,
         ),
       ),
     );

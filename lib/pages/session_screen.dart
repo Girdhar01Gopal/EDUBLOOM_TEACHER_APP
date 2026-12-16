@@ -3,12 +3,19 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:flutter/services.dart';
 
+import '../controller/home_page_controller.dart'; // ✅ accessibleChildNames
 import '../controller/session_controller.dart';
 import '../models/session_model.dart';
 import '../utils/app_snackbar.dart'; // ✅ AppSnackbar
 
 // ✅ Axis Bank brand color
 const Color kAxisMaroon = Color(0xFF97144D);
+
+// ✅ Access names (Master module ke children me match honge)
+// NOTE: Backend me jo activityName ho wahi yahan daalna.
+const String kSessionActivity = 'Session';
+const String kViewSessionActivity = 'ViewSession';
+const String kAddSessionActivity = 'AddSession';
 
 // ✅ Strict formatter for YYYY-YY (e.g., 2025-26)
 class SessionInputFormatter extends TextInputFormatter {
@@ -45,8 +52,61 @@ class SessionInputFormatter extends TextInputFormatter {
 class SessionScreen extends GetView<SessionController> {
   @override
   Widget build(BuildContext context) {
+    // ✅ Access check
+    final accessible = accessibleChildNames('Master');
+    final bool hasSpecific = accessible.contains(kViewSessionActivity) ||
+        accessible.contains(kAddSessionActivity);
+    final bool hasGeneral = accessible.contains(kSessionActivity);
+
+    // Agar specific names nahi aaye lekin "Session" ka access hai -> dono dikhao
+    final bool canView = hasSpecific
+        ? accessible.contains(kViewSessionActivity)
+        : hasGeneral;
+    final bool canAdd = hasSpecific
+        ? accessible.contains(kAddSessionActivity)
+        : hasGeneral;
+
+    // ✅ Order: View Sessions pehle, Add Session baad me
+    final List<Tab> tabs = [];
+    final List<Widget> views = [];
+
+    if (canView) {
+      tabs.add(const Tab(
+        icon: Icon(Icons.view_list, color: Colors.white),
+        text: 'View Sessions',
+      ));
+      views.add(const ViewSessionTab());
+    }
+    if (canAdd) {
+      tabs.add(const Tab(
+        icon: Icon(Icons.add, color: Colors.white),
+        text: 'Add Session',
+      ));
+      views.add(const PostSessionTab());
+    }
+
+    // ✅ Koi access nahi
+    if (tabs.isEmpty) {
+      return Scaffold(
+        backgroundColor: Colors.grey[100],
+        appBar: AppBar(
+          title: const Text(
+            '📘 Session Management',
+            style: TextStyle(color: Colors.white),
+          ),
+          centerTitle: true,
+          backgroundColor: kAxisMaroon,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
+            onPressed: () => Get.back(),
+          ),
+        ),
+        body: const Center(child: Text('🚫 You do not have access')),
+      );
+    }
+
     return DefaultTabController(
-      length: 2,
+      length: tabs.length,
       child: Scaffold(
         backgroundColor: Colors.grey[100],
         appBar: AppBar(
@@ -60,20 +120,14 @@ class SessionScreen extends GetView<SessionController> {
             icon: const Icon(Icons.arrow_back, color: Colors.white),
             onPressed: () => Get.back(),
           ),
-          bottom: const TabBar(
-            tabs: [
-              Tab(icon: Icon(Icons.add, color: Colors.white), text: 'Add Session'),
-              Tab(icon: Icon(Icons.view_list, color: Colors.white), text: 'View Sessions'),
-            ],
+          bottom: TabBar(
+            tabs: tabs,
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white,
           ),
         ),
-        body: const TabBarView(
-          children: [
-            PostSessionTab(),
-            ViewSessionTab(),
-          ],
+        body: TabBarView(
+          children: views,
         ),
       ),
     );

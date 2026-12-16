@@ -37,15 +37,15 @@ class Activityview extends GetView<Activitycontroller> {
               fontWeight: FontWeight.w600,
             ),
             tabs: const [
-              Tab(text: "Add Activity"),
               Tab(text: "View Activity"),
+              Tab(text: "Add Activity"),
             ],
           ),
         ),
         body: TabBarView(
           children: [
-            PostActivity(),
             ViewActivityScreen(),
+            PostActivity(),
           ],
         ),
       ),
@@ -174,7 +174,7 @@ class PostActivity extends GetView<Activitycontroller> {
 Widget _sectionLabel(String label, IconData icon) {
   return Row(
     children: [
-      Icon(Icons.people_rounded, size: 18, color: const Color(0xFF97144D)),
+      Icon(icon, size: 18, color: const Color(0xFF97144D)),
       const SizedBox(width: 6),
       Text(
         label,

@@ -50,8 +50,8 @@ class AddProductsScreen extends GetView<AddProductsController> {
         appBar: _ProductsAppBar(),
         body: TabBarView(
           children: [
-            _AddTab(),
             _ViewTab(),
+            _AddTab(),
           ],
         ),
       ),
@@ -81,8 +81,8 @@ class _ProductsAppBar extends StatelessWidget implements PreferredSizeWidget {
         unselectedLabelColor: Colors.white70,
         indicatorColor: Colors.white,
         tabs: [
-          Tab(text: "Add"),
           Tab(text: "View"),
+          Tab(text: "Add"),
         ],
       ),
     );

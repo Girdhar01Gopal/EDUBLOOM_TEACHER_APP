@@ -2,10 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
+import '../controller/home_page_controller.dart'; // ✅ accessibleChildNames
 import '../controller/subject_class_assign_controller.dart';
 import '../models/class_list_model.dart';
 import '../models/viewsectionmodel.dart';
 import '../models/subject_model.dart';
+
+// ✅ Access names (Master module ke children me match honge)
+// NOTE: Backend me jo activityName ho wahi yahan daalna.
+const String kSubjectClassAssignActivity = 'SubjectAssignClass';
+const String kViewSubjectClassAssignActivity = 'ViewSubjectAssignClass';
+const String kAddSubjectClassAssignActivity = 'AddSubjectAssignClass';
 
 class SubjectClassAssignMasterScreen extends GetView<SubjectClassAssignController> {
   const SubjectClassAssignMasterScreen({super.key});
@@ -14,8 +21,52 @@ class SubjectClassAssignMasterScreen extends GetView<SubjectClassAssignControlle
   Widget build(BuildContext context) {
     final teal = const Color(0xFF99144E);
 
+    // ✅ Access check
+    final accessible = accessibleChildNames('Master');
+    final bool hasSpecific = accessible.contains(kViewSubjectClassAssignActivity) ||
+        accessible.contains(kAddSubjectClassAssignActivity);
+    final bool hasGeneral = accessible.contains(kSubjectClassAssignActivity);
+
+    // Agar specific names nahi aaye lekin "SubjectAssignClass" ka access hai -> dono dikhao
+    final bool canView = hasSpecific
+        ? accessible.contains(kViewSubjectClassAssignActivity)
+        : hasGeneral;
+    final bool canAdd = hasSpecific
+        ? accessible.contains(kAddSubjectClassAssignActivity)
+        : hasGeneral;
+
+    // ✅ Order: View pehle, Add baad me
+    final List<Tab> tabs = [];
+    final List<Widget> views = [];
+
+    if (canView) {
+      tabs.add(const Tab(icon: Icon(Icons.view_list), text: "View"));
+      views.add(const _ViewTab());
+    }
+    if (canAdd) {
+      tabs.add(const Tab(icon: Icon(Icons.add), text: "Add"));
+      views.add(const _AddTab());
+    }
+
+    // ✅ Koi access nahi
+    if (tabs.isEmpty) {
+      return Scaffold(
+        backgroundColor: Colors.grey[100],
+        appBar: AppBar(
+          title: const Text(
+            "Subject Class Assign",
+            style: TextStyle(color: Colors.white),
+          ),
+          centerTitle: true,
+          backgroundColor: teal,
+          iconTheme: const IconThemeData(color: Colors.white),
+        ),
+        body: const Center(child: Text('🚫 You do not have access')),
+      );
+    }
+
     return DefaultTabController(
-      length: 2,
+      length: tabs.length,
       child: Scaffold(
         backgroundColor: Colors.grey[100],
         appBar: AppBar(
@@ -26,20 +77,14 @@ class SubjectClassAssignMasterScreen extends GetView<SubjectClassAssignControlle
           centerTitle: true,
           backgroundColor: teal,
           iconTheme: const IconThemeData(color: Colors.white),
-          bottom: const TabBar(
+          bottom: TabBar(
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white,
-            tabs: [
-              Tab(icon: Icon(Icons.add), text: "Add"),
-              Tab(icon: Icon(Icons.view_list), text: "View"),
-            ],
+            tabs: tabs,
           ),
         ),
-        body: const TabBarView(
-          children: [
-            _AddTab(),
-            _ViewTab(),
-          ],
+        body: TabBarView(
+          children: views,
         ),
       ),
     );

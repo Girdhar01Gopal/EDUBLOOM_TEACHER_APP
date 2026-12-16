@@ -2,16 +2,76 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
+import '../controller/home_page_controller.dart'; // ✅ accessibleChildNames
 import '../controller/subject_controller.dart';
 
 // ✅ Axis Bank brand color
 const Color kAxisMaroon = Color(0xFF97144D);
 
+// ✅ Access names (Master module ke children me match honge)
+// NOTE: Backend me jo activityName ho wahi yahan daalna.
+const String kSubjectActivity = 'Subject';
+const String kViewSubjectActivity = 'ViewSubject';
+const String kAddSubjectActivity = 'AddSubject';
+
 class SubjectScreen extends GetView<SubjectController> {
   @override
   Widget build(BuildContext context) {
+    // ✅ Access check
+    final accessible = accessibleChildNames('Master');
+    final bool hasSpecific = accessible.contains(kViewSubjectActivity) ||
+        accessible.contains(kAddSubjectActivity);
+    final bool hasGeneral = accessible.contains(kSubjectActivity);
+
+    // Agar specific names nahi aaye lekin "Subject" ka access hai -> dono dikhao
+    final bool canView = hasSpecific
+        ? accessible.contains(kViewSubjectActivity)
+        : hasGeneral;
+    final bool canAdd = hasSpecific
+        ? accessible.contains(kAddSubjectActivity)
+        : hasGeneral;
+
+    // ✅ Order: View Subjects pehle, Post Subject baad me
+    final List<Tab> tabs = [];
+    final List<Widget> views = [];
+
+    if (canView) {
+      tabs.add(const Tab(
+        icon: Icon(Icons.list, color: Colors.white),
+        text: 'View Subjects',
+      ));
+      views.add(const ViewSubjectTab());
+    }
+    if (canAdd) {
+      tabs.add(const Tab(
+        icon: Icon(Icons.add, color: Colors.white),
+        text: 'Post Subject',
+      ));
+      views.add(const PostSubjectTab());
+    }
+
+    // ✅ Koi access nahi
+    if (tabs.isEmpty) {
+      return Scaffold(
+        backgroundColor: Colors.grey[100],
+        appBar: AppBar(
+          title: const Text(
+            '📚 Subject Management',
+            style: TextStyle(color: Colors.white),
+          ),
+          centerTitle: true,
+          backgroundColor: kAxisMaroon,
+          leading: IconButton(
+            icon: Icon(Icons.arrow_back, color: Colors.white),
+            onPressed: () => Get.back(),
+          ),
+        ),
+        body: const Center(child: Text('🚫 You do not have access')),
+      );
+    }
+
     return DefaultTabController(
-      length: 2,
+      length: tabs.length,
       child: Scaffold(
         backgroundColor: Colors.grey[100],
         appBar: AppBar(
@@ -25,20 +85,14 @@ class SubjectScreen extends GetView<SubjectController> {
             icon: Icon(Icons.arrow_back, color: Colors.white),
             onPressed: () => Get.back(),
           ),
-          bottom: const TabBar(
-            tabs: [
-              Tab(icon: Icon(Icons.add, color: Colors.white), text: 'Post Subject'),
-              Tab(icon: Icon(Icons.list, color: Colors.white), text: 'View Subjects'),
-            ],
+          bottom: TabBar(
+            tabs: tabs,
             labelColor: Colors.white, // Text color in TabBar
             unselectedLabelColor: Colors.white, // Unselected Tab Text color
           ),
         ),
-        body: const TabBarView(
-          children: [
-            PostSubjectTab(),
-            ViewSubjectTab(),
-          ],
+        body: TabBarView(
+          children: views,
         ),
       ),
     );

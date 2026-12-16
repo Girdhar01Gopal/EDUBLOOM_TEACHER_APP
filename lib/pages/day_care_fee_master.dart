@@ -3,9 +3,16 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 import '../controller/day_care_fee_master.dart';
+import '../controller/home_page_controller.dart'; // ✅ accessibleChildNames
 import '../models/session_model.dart' as session_model;
 import '../models/fee_type_model.dart';
 import '../models/daycare_durationmaster_model.dart';
+
+// ✅ Access names (Master module ke children me match honge)
+// NOTE: Backend me jo activityName ho wahi yahan daalna.
+const String kDayCareFeeActivity = 'DayCareFee';
+const String kViewDayCareFeeActivity = 'ViewDayCareFee';
+const String kAddDayCareFeeActivity = 'AddDayCareFee';
 
 class AddDayCareFeeMasterScreen extends StatelessWidget {
   const AddDayCareFeeMasterScreen({super.key});
@@ -14,8 +21,49 @@ class AddDayCareFeeMasterScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = Get.put(DayCareFeeMasterController(), permanent: true);
 
+    // ✅ Access check
+    final accessible = accessibleChildNames('Master');
+    final bool hasSpecific = accessible.contains(kViewDayCareFeeActivity) ||
+        accessible.contains(kAddDayCareFeeActivity);
+    final bool hasGeneral = accessible.contains(kDayCareFeeActivity);
+
+    // Agar specific names nahi aaye lekin "DayCareFee" ka access hai -> dono dikhao
+    final bool canView = hasSpecific
+        ? accessible.contains(kViewDayCareFeeActivity)
+        : hasGeneral;
+    final bool canAdd = hasSpecific
+        ? accessible.contains(kAddDayCareFeeActivity)
+        : hasGeneral;
+
+    // ✅ Order: View Day Care Fee pehle, Add Day Care Fee baad me
+    final List<Tab> tabs = [];
+    final List<Widget> views = [];
+
+    if (canView) {
+      tabs.add(const Tab(text: "View Day Care Fee"));
+      views.add(_ViewTab(controller: controller));
+    }
+    if (canAdd) {
+      tabs.add(const Tab(text: "Add Day Care Fee"));
+      views.add(_AddTab(controller: controller));
+    }
+
+    // ✅ Koi access nahi
+    if (tabs.isEmpty) {
+      return Scaffold(
+        backgroundColor: Colors.grey[100],
+        appBar: AppBar(
+          title: const Text("Day Care Fee", style: TextStyle(color: Colors.white)),
+          centerTitle: true,
+          backgroundColor: const Color(0xFF97144D),
+          iconTheme: const IconThemeData(color: Colors.white),
+        ),
+        body: const Center(child: Text('🚫 You do not have access')),
+      );
+    }
+
     return DefaultTabController(
-      length: 2,
+      length: tabs.length,
       child: Scaffold(
         backgroundColor: Colors.grey[100],
         appBar: AppBar(
@@ -23,20 +71,14 @@ class AddDayCareFeeMasterScreen extends StatelessWidget {
           centerTitle: true,
           backgroundColor: const Color(0xFF97144D),
           iconTheme: const IconThemeData(color: Colors.white),
-          bottom: const TabBar(
+          bottom: TabBar(
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white,
-            tabs: [
-              Tab(text: "Add Day Care Fee"),
-              Tab(text: "View Day Care Fee"),
-            ],
+            tabs: tabs,
           ),
         ),
         body: TabBarView(
-          children: [
-            _AddTab(controller: controller),
-            _ViewTab(controller: controller),
-          ],
+          children: views,
         ),
       ),
     );

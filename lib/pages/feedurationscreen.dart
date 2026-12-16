@@ -4,18 +4,69 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
 import '../controller/feedurationcontroller.dart';
+import '../controller/home_page_controller.dart'; // ✅ accessibleChildNames
 import '../models/feedurationmodel.dart';
 
 // ✅ Axis Bank brand color
 const Color kAxisMaroon = Color(0xFF97144D);
+
+// ✅ Access names (Master module ke children me match honge)
+// NOTE: Backend me jo activityName ho wahi yahan daalna.
+const String kFeeDurationActivity = 'FeeDuration';
+const String kViewFeeDurationActivity = 'ViewFeeDuration';
+const String kAddFeeDurationActivity = 'AddFeeDuration';
 
 class FeeDurationMasterScreen extends StatelessWidget {
   const FeeDurationMasterScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    // ✅ Access check
+    final accessible = accessibleChildNames('Master');
+    final bool hasSpecific = accessible.contains(kViewFeeDurationActivity) ||
+        accessible.contains(kAddFeeDurationActivity);
+    final bool hasGeneral = accessible.contains(kFeeDurationActivity);
+
+    // Agar specific names nahi aaye lekin "FeeDuration" ka access hai -> dono dikhao
+    final bool canView = hasSpecific
+        ? accessible.contains(kViewFeeDurationActivity)
+        : hasGeneral;
+    final bool canAdd = hasSpecific
+        ? accessible.contains(kAddFeeDurationActivity)
+        : hasGeneral;
+
+    // ✅ Order: Fee Duration List pehle, Add Fee Duration baad me
+    final List<Tab> tabs = [];
+    final List<Widget> views = [];
+
+    if (canView) {
+      tabs.add(const Tab(icon: Icon(Icons.view_list), text: "Fee Duration List"));
+      views.add(const _FeeDurationListTab());
+    }
+    if (canAdd) {
+      tabs.add(const Tab(icon: Icon(Icons.add), text: "Add Fee Duration"));
+      views.add(const _AddFeeDurationTab());
+    }
+
+    // ✅ Koi access nahi
+    if (tabs.isEmpty) {
+      return Scaffold(
+        backgroundColor: Colors.grey[100],
+        appBar: AppBar(
+          title: const Text(
+            "🎓 Fee Duration Master",
+            style: TextStyle(color: Colors.white),
+          ),
+          centerTitle: true,
+          backgroundColor: kAxisMaroon,
+          iconTheme: const IconThemeData(color: Colors.white),
+        ),
+        body: const Center(child: Text('🚫 You do not have access')),
+      );
+    }
+
     return DefaultTabController(
-      length: 2,
+      length: tabs.length,
       child: Scaffold(
         backgroundColor: Colors.grey[100],
         appBar: AppBar(
@@ -26,20 +77,14 @@ class FeeDurationMasterScreen extends StatelessWidget {
           centerTitle: true,
           backgroundColor: kAxisMaroon,
           iconTheme: const IconThemeData(color: Colors.white),
-          bottom: const TabBar(
+          bottom: TabBar(
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white70,
-            tabs: [
-              Tab(icon: Icon(Icons.add), text: "Add Fee Duration"),
-              Tab(icon: Icon(Icons.view_list), text: "Fee Duration List"),
-            ],
+            tabs: tabs,
           ),
         ),
-        body: const TabBarView(
-          children: [
-            _AddFeeDurationTab(),
-            _FeeDurationListTab(),
-          ],
+        body: TabBarView(
+          children: views,
         ),
       ),
     );

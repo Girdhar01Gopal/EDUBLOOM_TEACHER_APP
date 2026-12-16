@@ -8,10 +8,17 @@ import '../models/classmodel.dart';
 import '../models/sectionmodel.dart';
 import '../models/session_model.dart' as session_model;
 
+import '../controller/home_page_controller.dart'; // ✅ accessibleChildNames
 import '../controller/parent_id_controller.dart';
 import '../utils/app_snackbar.dart';
 
 const Color axisMaroon = Color(0xFF97144D);
+
+// ✅ Access names (Student module ke children me match honge)
+// NOTE: Backend me jo activityName ho wahi yahan daalna.
+const String kParentIdActivity = 'ShowParentId';
+const String kViewParentIdActivity = 'ViewParentId';
+const String kSearchParentIdActivity = 'SearchParentId';
 
 class ParentIdPage extends StatefulWidget {
   const ParentIdPage({super.key});
@@ -24,27 +31,91 @@ class _ParentIdPageState extends State<ParentIdPage>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   late ParentIdController controller;
+  late Worker _tabWorker;
+
+  // ✅ Access flags
+  late bool _canView;
+  late bool _canSearch;
+
+  // ✅ View tab ka index (View hamesha pehle hota hai, isliye 0). null = View tab nahi hai
+  int? _viewIndex;
 
   @override
   void initState() {
     super.initState();
     controller = Get.find<ParentIdController>();
-    _tabController = TabController(length: 2, vsync: this);
+
+    // ✅ Access check
+    final accessible = accessibleChildNames('Student');
+    final bool hasSpecific = accessible.contains(kViewParentIdActivity) ||
+        accessible.contains(kSearchParentIdActivity);
+    final bool hasGeneral = accessible.contains(kParentIdActivity);
+
+    // Agar specific names nahi aaye lekin "ShowParentId" ka access hai -> dono dikhao
+    _canView = hasSpecific
+        ? accessible.contains(kViewParentIdActivity)
+        : hasGeneral;
+    _canSearch = hasSpecific
+        ? accessible.contains(kSearchParentIdActivity)
+        : hasGeneral;
+
+    final int tabCount = (_canView ? 1 : 0) + (_canSearch ? 1 : 0);
+    _viewIndex = _canView ? 0 : null;
+
+    _tabController = TabController(length: tabCount, vsync: this);
 
     // ✅ Listen to tabIndex change from controller and switch tab
-    ever(controller.tabIndex, (index) {
-      _tabController.animateTo(index);
+    // Controller ka tabIndex == 1 ka matlab "View tab kholo"
+    _tabWorker = ever(controller.tabIndex, (index) {
+      if (index == 1 &&
+          _viewIndex != null &&
+          _viewIndex! < _tabController.length) {
+        _tabController.animateTo(_viewIndex!);
+      }
     });
   }
 
   @override
   void dispose() {
+    _tabWorker.dispose();
     _tabController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    // ✅ Order: View Parent id pehle, Search Parent id baad me
+    final List<Tab> tabs = [];
+    final List<Widget> views = [];
+
+    if (_canView) {
+      tabs.add(const Tab(text: "View Parent id"));
+      views.add(_viewTab());
+    }
+    if (_canSearch) {
+      tabs.add(const Tab(text: "Search Parent id"));
+      views.add(_addTab());
+    }
+
+    // ✅ Koi access nahi
+    if (tabs.isEmpty) {
+      return Scaffold(
+        appBar: AppBar(
+          backgroundColor: axisMaroon,
+          title: const Text(
+            "View Parents Id",
+            style: TextStyle(color: Colors.white),
+          ),
+          centerTitle: true,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
+            onPressed: () => Get.back(),
+          ),
+        ),
+        body: const Center(child: Text('🚫 You do not have access')),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(
         backgroundColor: axisMaroon,
@@ -86,20 +157,14 @@ class _ParentIdPageState extends State<ParentIdPage>
           indicatorColor: Colors.white,
           labelColor: Colors.white,
           unselectedLabelColor: Colors.white70,
-          tabs: const [
-            Tab(text: "Search Parent id"),
-            Tab(text: "View Parent id"),
-          ],
+          tabs: tabs,
         ),
       ),
       body: Padding(
         padding: const EdgeInsets.all(10.0),
         child: TabBarView(
           controller: _tabController,
-          children: [
-            _addTab(),
-            _viewTab(),
-          ],
+          children: views,
         ),
       ),
     );
@@ -287,6 +352,16 @@ class _ParentIdPageState extends State<ParentIdPage>
     });
   }
 
+  // ✅ NEW: Pull to refresh — class & section select na ho to message dikhao
+  Future<void> _onPullToRefresh() async {
+    if (controller.selectedClass.value == null ||
+        controller.selectedSection.value == null) {
+      AppSnackbar.error('Select class and section first', title: 'Required');
+      return;
+    }
+    await controller.searchParentIdList();
+  }
+
   Widget _tableCard() {
     return Container(
       padding: EdgeInsets.all(14.w),
@@ -332,89 +407,107 @@ class _ParentIdPageState extends State<ParentIdPage>
           SizedBox(height: 10.h),
 
           Expanded(
-            child: Obx(() {
-              if (controller.isLoading.value) {
-                return const Center(child: CircularProgressIndicator());
-              }
+            // ✅ NEW: RefreshIndicator Obx ke bahar hai, taaki loading me bhi pull-to-refresh chalta rahe
+            child: RefreshIndicator(
+              onRefresh: _onPullToRefresh,
+              child: Obx(() {
+                if (controller.isLoading.value) {
+                  return ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      SizedBox(height: 120.h),
+                      const Center(child: CircularProgressIndicator()),
+                    ],
+                  );
+                }
 
-              // 🔍 Filtered rows ka use kiya hai
-              final filteredList = controller.filteredRows;
+                // 🔍 Filtered rows ka use kiya hai
+                final filteredList = controller.filteredRows;
 
-              if (filteredList.isEmpty) {
-                return const Center(child: Text("No Data Found"));
-              }
+                if (filteredList.isEmpty) {
+                  return ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      SizedBox(height: 120.h),
+                      const Center(child: Text("No Data Found")),
+                    ],
+                  );
+                }
 
-              return Scrollbar(
-                thumbVisibility: true,
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.vertical,
+                return Scrollbar(
+                  thumbVisibility: true,
                   child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: DataTable(
-                      columns: const [
-                        DataColumn(label: Text("S.No")),
-                        DataColumn(label: Text("Registration No")),
-                        DataColumn(label: Text("Student Name")),
-                        DataColumn(label: Text("Father Name")),
-                        DataColumn(label: Text("Class")),
-                        DataColumn(label: Text("Section")),
-                        DataColumn(label: Text("Mobile")),
-                        DataColumn(label: Text("Parent Id")),
-                        DataColumn(label: Text("Password")),
-                      ],
-                      rows: List.generate(filteredList.length, (i) {
-                        final r = filteredList[i];
-                        return DataRow(
-                          cells: [
-                            DataCell(Text("${i + 1}")),
-                            DataCell(Text(r.registrationNo)),
-                            DataCell(Text(r.studentName)),
-                            DataCell(Text(r.fatherName)),
-                            DataCell(Text(r.className)),
-                            DataCell(Text(r.sectionName)),
-                            DataCell(Text(r.phone)),
-                            DataCell(
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(r.parentId),
-                                  IconButton(
-                                    padding: EdgeInsets.zero,
-                                    constraints: const BoxConstraints(),
-                                    icon: const Icon(Icons.copy, size: 18, color: Colors.blue),
-                                    onPressed: () {
-                                      Clipboard.setData(ClipboardData(text: r.parentId));
-                                      AppSnackbar.success("Parent ID Copied", title: 'Copied');
-                                    },
-                                  ),
-                                ],
+                    // ✅ NEW: chhoti list me bhi pull-to-refresh chale
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    scrollDirection: Axis.vertical,
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: DataTable(
+                        columns: const [
+                          DataColumn(label: Text("S.No")),
+                          DataColumn(label: Text("Registration No")),
+                          DataColumn(label: Text("Student Name")),
+                          DataColumn(label: Text("Father Name")),
+                          DataColumn(label: Text("Class")),
+                          DataColumn(label: Text("Section")),
+                          DataColumn(label: Text("Mobile")),
+                          DataColumn(label: Text("Parent Id")),
+                          DataColumn(label: Text("Password")),
+                        ],
+                        rows: List.generate(filteredList.length, (i) {
+                          final r = filteredList[i];
+                          return DataRow(
+                            cells: [
+                              DataCell(Text("${i + 1}")),
+                              DataCell(Text(r.registrationNo)),
+                              DataCell(Text(r.studentName)),
+                              DataCell(Text(r.fatherName)),
+                              DataCell(Text(r.className)),
+                              DataCell(Text(r.sectionName)),
+                              DataCell(Text(r.phone)),
+                              DataCell(
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(r.parentId),
+                                    IconButton(
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints(),
+                                      icon: const Icon(Icons.copy, size: 18, color: Colors.blue),
+                                      onPressed: () {
+                                        Clipboard.setData(ClipboardData(text: r.parentId));
+                                        AppSnackbar.success("Parent ID Copied", title: 'Copied');
+                                      },
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                            DataCell(
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(r.password),
-                                  IconButton(
-                                    padding: EdgeInsets.zero,
-                                    constraints: const BoxConstraints(),
-                                    icon: const Icon(Icons.copy, size: 18, color: Colors.blue),
-                                    onPressed: () {
-                                      Clipboard.setData(ClipboardData(text: r.password));
-                                      AppSnackbar.success("Password Copied", title: 'Copied');
-                                    },
-                                  ),
-                                ],
+                              DataCell(
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(r.password),
+                                    IconButton(
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints(),
+                                      icon: const Icon(Icons.copy, size: 18, color: Colors.blue),
+                                      onPressed: () {
+                                        Clipboard.setData(ClipboardData(text: r.password));
+                                        AppSnackbar.success("Password Copied", title: 'Copied');
+                                      },
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
-                        );
-                      }),
+                            ],
+                          );
+                        }),
+                      ),
                     ),
                   ),
-                ),
-              );
-            }),
+                );
+              }),
+            ),
           ),
         ],
       ),

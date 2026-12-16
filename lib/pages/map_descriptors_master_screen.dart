@@ -9,37 +9,77 @@ import '../models/classmodel.dart';
 import '../models/descriptors_model.dart';
 import '../models/subject_model.dart';
 
-class MapDescriptorsMasterScreen extends GetView<MapDescriptorsController> {
+const Color _kMaroon = Color(0xFF97144D);
+
+class MapDescriptorsMasterScreen extends StatefulWidget {
   const MapDescriptorsMasterScreen({super.key});
 
   @override
+  State<MapDescriptorsMasterScreen> createState() =>
+      _MapDescriptorsMasterScreenState();
+}
+
+class _MapDescriptorsMasterScreenState extends State<MapDescriptorsMasterScreen>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabController;
+  final MapDescriptorsController controller =
+  Get.find<MapDescriptorsController>();
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+
+    // Screen khulte hi View list refresh
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) controller.fetchMapDescriptors();
+    });
+
+    // View tab par wapas aate hi refresh
+    _tabController.addListener(() {
+      if (!_tabController.indexIsChanging && _tabController.index == 0) {
+        controller.fetchMapDescriptors();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 2,
-      child: Scaffold(
-        backgroundColor: Colors.grey[100],
-        appBar: AppBar(
-          title: const Text(
-            "Map Descriptors",
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
-          ),
-          centerTitle: true,
-          backgroundColor: const Color(0xFF97144D),
-          iconTheme: const IconThemeData(color: Colors.white),
-          bottom: const TabBar(
-            labelColor: Colors.white,
-            unselectedLabelColor: Colors.white70,
-            indicatorColor: Colors.white,
-            tabs: [
-              Tab(icon: Icon(Icons.add), text: "Add"),
-              Tab(icon: Icon(Icons.view_list), text: "View"),
-            ],
-          ),
+    return Scaffold(
+      backgroundColor: Colors.grey[100],
+      appBar: AppBar(
+        title: const Text(
+          "Map Descriptors",
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
         ),
-        body: const TabBarView(
-          children: [
-            _AddTab(),
+        centerTitle: true,
+        backgroundColor: _kMaroon,
+        iconTheme: const IconThemeData(color: Colors.white),
+        bottom: TabBar(
+          controller: _tabController,
+          labelColor: Colors.white,
+          unselectedLabelColor: Colors.white70,
+          indicatorColor: Colors.white,
+          tabs: const [
+            Tab(icon: Icon(Icons.view_list), text: "View"),
+            Tab(icon: Icon(Icons.add), text: "Add"),
+          ],
+        ),
+      ),
+      // neeche ke system buttons se content bachane ke liye
+      body: SafeArea(
+        top: false,
+        child: TabBarView(
+          controller: _tabController,
+          children: const [
             _ViewTab(),
+            _AddTab(),
           ],
         ),
       ),
@@ -59,8 +99,8 @@ class _AddTab extends GetView<MapDescriptorsController> {
     enabledBorder: OutlineInputBorder(
       borderSide: BorderSide(color: Colors.grey.shade300),
     ),
-    focusedBorder: OutlineInputBorder(
-      borderSide: const BorderSide(color: Color(0xFF97144D)),
+    focusedBorder: const OutlineInputBorder(
+      borderSide: BorderSide(color: _kMaroon),
     ),
     isDense: true,
     filled: true,
@@ -132,16 +172,16 @@ class _AddTab extends GetView<MapDescriptorsController> {
                     children: [
                       Expanded(child: _classDropdown()),
                       SizedBox(width: 10.w),
-                      Expanded(child: _sectionDropdown()), // ✅ NEW
+                      Expanded(child: _sectionDropdown()),
                     ],
                   ),
                   SizedBox(height: 14.h),
 
-                  // ── Row 2: Subject (full width) ──
+                  // ── Row 2: Subject ──
                   _subjectDropdown(),
                   SizedBox(height: 14.h),
 
-                  // ── Row 3: Descriptor (full width) ──
+                  // ── Row 3: Descriptor ──
                   _descriptorDropdown(),
                   SizedBox(height: 20.h),
 
@@ -154,9 +194,7 @@ class _AddTab extends GetView<MapDescriptorsController> {
                           ? null
                           : controller.saveMap,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: controller.isSaving.value
-                            ? Colors.grey
-                            : Colors.orange.shade700,
+                        backgroundColor: Colors.orange.shade700,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8.r),
                         ),
@@ -165,8 +203,8 @@ class _AddTab extends GetView<MapDescriptorsController> {
                           ? const SizedBox(
                         height: 20,
                         width: 20,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white),
+                        child:
+                        CircularProgressIndicator(strokeWidth: 2),
                       )
                           : const Text(
                         "Save",
@@ -196,15 +234,15 @@ class _AddTab extends GetView<MapDescriptorsController> {
 
   // ── Class Dropdown ──
   Widget _classDropdown() {
-    return Obx(() => DropdownButtonFormField<ClassData>(   // 🔄
+    return Obx(() => DropdownButtonFormField<ClassData>(
       value: controller.selectedClass.value,
       isExpanded: true,
       menuMaxHeight: 300,
       hint: _ellipsis("Select Class"),
       items: controller.classList
-          .map((c) => DropdownMenuItem<ClassData>(   // 🔄
+          .map((c) => DropdownMenuItem<ClassData>(
         value: c,
-        child: _ellipsis(c.className),   // 🔄 ?? "" hataya, non-nullable hai
+        child: _ellipsis(c.className),
       ))
           .toList(),
       onChanged: (v) => controller.selectedClass.value = v,
@@ -212,7 +250,7 @@ class _AddTab extends GetView<MapDescriptorsController> {
     ));
   }
 
-  // ── ✅ Section Dropdown ──
+  // ── Section Dropdown ──
   Widget _sectionDropdown() {
     return Obx(() => DropdownButtonFormField<dynamic>(
       value: controller.selectedSection.value,
@@ -248,7 +286,7 @@ class _AddTab extends GetView<MapDescriptorsController> {
     ));
   }
 
-  // ── ✅ Descriptor Dropdown (from ViewSubjectProgress API) ──
+  // ── Descriptor Dropdown ──
   Widget _descriptorDropdown() {
     return Obx(() => DropdownButtonFormField<SubjectProgressItem>(
       value: controller.selectedDescriptor.value,
@@ -270,15 +308,29 @@ class _AddTab extends GetView<MapDescriptorsController> {
 // ============================================================
 // VIEW TAB
 // ============================================================
-class _ViewTab extends GetView<MapDescriptorsController> {
+class _ViewTab extends StatefulWidget {
   const _ViewTab();
 
   @override
-  Widget build(BuildContext context) {
-    final DateFormat df = DateFormat("dd-MMM-yyyy");
-    final ScrollController verticalCtrl = ScrollController();
-    final ScrollController horizontalCtrl = ScrollController();
+  State<_ViewTab> createState() => _ViewTabState();
+}
 
+class _ViewTabState extends State<_ViewTab> {
+  final MapDescriptorsController controller =
+  Get.find<MapDescriptorsController>();
+  final ScrollController verticalCtrl = ScrollController();
+  final ScrollController horizontalCtrl = ScrollController();
+  final DateFormat df = DateFormat("dd-MMM-yyyy");
+
+  @override
+  void dispose() {
+    verticalCtrl.dispose();
+    horizontalCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Obx(() {
       final list = controller.mapDescriptorList;
 
@@ -303,6 +355,7 @@ class _ViewTab extends GetView<MapDescriptorsController> {
                     ),
                   ),
                   IconButton(
+                    tooltip: "Refresh",
                     onPressed: controller.isListLoading.value
                         ? null
                         : controller.fetchMapDescriptors,
@@ -320,120 +373,20 @@ class _ViewTab extends GetView<MapDescriptorsController> {
 
               // ── Table ──
               Expanded(
-                child: controller.isListLoading.value
+                // Full loader sirf pehli baar, refresh par table dikhti rahe
+                child: controller.isListLoading.value && list.isEmpty
                     ? const Center(child: CircularProgressIndicator())
-                    : list.isEmpty
-                    ? RefreshIndicator(
+                    : RefreshIndicator(
                   onRefresh: controller.fetchMapDescriptors,
-                  child: ListView(
+                  child: list.isEmpty
+                      ? ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     children: const [
                       SizedBox(height: 180),
                       Center(child: Text("No record found")),
                     ],
-                  ),
-                )
-                    : RefreshIndicator(
-                  onRefresh: controller.fetchMapDescriptors,
-                  child: Scrollbar(
-                    controller: verticalCtrl,
-                    thumbVisibility: true,
-                    child: SingleChildScrollView(
-                      controller: verticalCtrl,
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      child: Scrollbar(
-                        controller: horizontalCtrl,
-                        thumbVisibility: true,
-                        notificationPredicate: (n) => n.depth == 1,
-                        child: SingleChildScrollView(
-                          controller: horizontalCtrl,
-                          scrollDirection: Axis.horizontal,
-                          child: ConstrainedBox(
-                            constraints:
-                            BoxConstraints(minWidth: 1200.w),
-                            child: DataTable(
-                              columnSpacing: 24,
-                              headingRowHeight: 48,
-                              dataRowMinHeight: 52,
-                              dataRowMaxHeight: 60,
-                              headingRowColor:
-                              WidgetStateProperty.all(
-                                  Colors.grey.shade100),
-                              border: TableBorder.all(
-                                color: Colors.grey.shade200,
-                                width: 1,
-                              ),
-                              columns: const [
-                                DataColumn(label: Text("S.no")),
-                                DataColumn(label: Text("Class")),
-                                DataColumn(label: Text("Section")), // ✅
-                                DataColumn(label: Text("Subject")),  // ✅ shows subject field
-                                DataColumn(label: Text("Descriptor")),
-                                DataColumn(label: Text("Create Date")),
-                                DataColumn(label: Text("Create By")),
-                                DataColumn(label: Text("Status")),
-                              ],
-                              rows: List.generate(list.length, (i) {
-                                final item = list[i];
-                                final bool isActive =
-                                    (item.action ?? "") == "1";
-                                final DateTime? dt =
-                                controller.parseDate(item.createDate);
-
-                                return DataRow(cells: [
-                                  DataCell(Text("${i + 1}")),
-                                  DataCell(Text(item.className ?? "")),
-                                  // ✅ Section
-                                  DataCell(Text(item.section ?? "-")),
-                                  // ✅ subject field (not subjectName)
-                                  DataCell(SizedBox(
-                                    width: 120.w,
-                                    child: Text(
-                                      item.subject ?? item.subjectName ?? "",
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  )),
-                                  DataCell(SizedBox(
-                                    width: 200.w,
-                                    child: Text(
-                                      item.descriptors ?? "",
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  )),
-                                  DataCell(Text(
-                                    dt == null ? "" : df.format(dt),
-                                  )),
-                                  DataCell(Text(item.createBy ?? "")),
-                                  DataCell(
-                                    Container(
-                                      height: 28,
-                                      width: 28,
-                                      decoration: BoxDecoration(
-                                        color: isActive
-                                            ? Colors.green
-                                            : Colors.grey,
-                                        borderRadius:
-                                        BorderRadius.circular(4),
-                                      ),
-                                      child: Icon(
-                                        isActive
-                                            ? Icons.check
-                                            : Icons.close,
-                                        color: Colors.white,
-                                        size: 18,
-                                      ),
-                                    ),
-                                  ),
-                                ]);
-                              }),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                  )
+                      : _table(),
                 ),
               ),
             ],
@@ -441,5 +394,91 @@ class _ViewTab extends GetView<MapDescriptorsController> {
         ),
       );
     });
+  }
+
+  Widget _table() {
+    final list = controller.mapDescriptorList;
+
+    return Scrollbar(
+      controller: verticalCtrl,
+      thumbVisibility: true,
+      child: SingleChildScrollView(
+        controller: verticalCtrl,
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: SingleChildScrollView(
+          controller: horizontalCtrl,
+          scrollDirection: Axis.horizontal,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: 1200.w),
+            child: DataTable(
+              columnSpacing: 24,
+              headingRowHeight: 48,
+              dataRowMinHeight: 52,
+              dataRowMaxHeight: 60,
+              headingRowColor:
+              WidgetStateProperty.all(Colors.grey.shade100),
+              border: TableBorder.all(
+                color: Colors.grey.shade200,
+                width: 1,
+              ),
+              columns: const [
+                DataColumn(label: Text("S.no")),
+                DataColumn(label: Text("Class")),
+                DataColumn(label: Text("Section")),
+                DataColumn(label: Text("Subject")),
+                DataColumn(label: Text("Descriptor")),
+                DataColumn(label: Text("Create Date")),
+                DataColumn(label: Text("Create By")),
+                DataColumn(label: Text("Status")),
+              ],
+              rows: List.generate(list.length, (i) {
+                final item = list[i];
+                final bool isActive = (item.action ?? "") == "1";
+                final DateTime? dt = controller.parseDate(item.createDate);
+
+                return DataRow(cells: [
+                  DataCell(Text("${i + 1}")),
+                  DataCell(Text(item.className ?? "")),
+                  DataCell(Text(item.section ?? "-")),
+                  DataCell(SizedBox(
+                    width: 120.w,
+                    child: Text(
+                      item.subject ?? item.subjectName ?? "",
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  )),
+                  DataCell(SizedBox(
+                    width: 200.w,
+                    child: Text(
+                      item.descriptors ?? "",
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  )),
+                  DataCell(Text(dt == null ? "" : df.format(dt))),
+                  DataCell(Text(item.createBy ?? "")),
+                  DataCell(
+                    Container(
+                      height: 28,
+                      width: 28,
+                      decoration: BoxDecoration(
+                        color: isActive ? Colors.green : Colors.grey,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Icon(
+                        isActive ? Icons.check : Icons.close,
+                        color: Colors.white,
+                        size: 18,
+                      ),
+                    ),
+                  ),
+                ]);
+              }),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

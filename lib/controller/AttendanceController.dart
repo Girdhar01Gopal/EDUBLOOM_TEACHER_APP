@@ -83,7 +83,18 @@ class AttendanceController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    _setDefaultDate(); // 🆕 current date default set karo
     _initData();
+  }
+
+  // 🆕 Default current date: UI me dd-mm-yyyy, API ke liye yyyy-mm-dd
+  void _setDefaultDate() {
+    final now = DateTime.now();
+    final d = now.day.toString().padLeft(2, '0');
+    final m = now.month.toString().padLeft(2, '0');
+    final y = now.year.toString();
+    dateController.text = "$d-$m-$y"; // e.g. 16-12-2026
+    selectedRawDate.value = "$y-$m-$d"; // e.g. 2026-12-16
   }
 
   @override

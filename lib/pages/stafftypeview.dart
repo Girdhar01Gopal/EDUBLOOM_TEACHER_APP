@@ -28,15 +28,15 @@ class Stafftypeview extends StatelessWidget {
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white,
             tabs: [
-              Tab(text: "Add Staff Type"),
               Tab(text: "View Staff Type"),
+              Tab(text: "Add Staff Type"),
             ],
           ),
         ),
         body: TabBarView(
           children: [
-            _AddTab(controller: controller),
             _ViewTab(controller: controller),
+            _AddTab(controller: controller),
           ],
         ),
       ),

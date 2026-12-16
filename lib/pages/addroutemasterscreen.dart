@@ -4,6 +4,13 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
 import '../controller/addroutemaster_controller.dart';
+import '../controller/home_page_controller.dart'; // ✅ accessibleChildNames
+
+// ✅ Access names (Master module ke children me match honge)
+// NOTE: Backend me jo activityName ho wahi yahan daalna.
+const String kRouteActivity = 'AddRoute';
+const String kViewRouteActivity = 'ViewRoute';
+const String kAddRouteActivity = 'AddRouteTab';
 
 class RouteMasterScreen extends StatelessWidget {
   const RouteMasterScreen({super.key});
@@ -12,8 +19,49 @@ class RouteMasterScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     Get.put(RouteMasterController());
 
+    // ✅ Access check
+    final accessible = accessibleChildNames('Master');
+    final bool hasSpecific = accessible.contains(kViewRouteActivity) ||
+        accessible.contains(kAddRouteActivity);
+    final bool hasGeneral = accessible.contains(kRouteActivity);
+
+    // Agar specific names nahi aaye lekin "AddRoute" ka access hai -> dono dikhao
+    final bool canView = hasSpecific
+        ? accessible.contains(kViewRouteActivity)
+        : hasGeneral;
+    final bool canAdd = hasSpecific
+        ? accessible.contains(kAddRouteActivity)
+        : hasGeneral;
+
+    // ✅ Order: View Route pehle, Add Route baad me
+    final List<Tab> tabs = [];
+    final List<Widget> views = [];
+
+    if (canView) {
+      tabs.add(const Tab(icon: Icon(Icons.view_list), text: "View Route"));
+      views.add(const _RouteListTab());
+    }
+    if (canAdd) {
+      tabs.add(const Tab(icon: Icon(Icons.add), text: "Add Route"));
+      views.add(const _AddRouteTab());
+    }
+
+    // ✅ Koi access nahi
+    if (tabs.isEmpty) {
+      return Scaffold(
+        backgroundColor: Colors.grey[100],
+        appBar: AppBar(
+          title: const Text("🚌 Route Master", style: TextStyle(color: Colors.white)),
+          centerTitle: true,
+          backgroundColor: const Color(0xFF97144D),
+          iconTheme: const IconThemeData(color: Colors.white),
+        ),
+        body: const Center(child: Text('🚫 You do not have access')),
+      );
+    }
+
     return DefaultTabController(
-      length: 2,
+      length: tabs.length,
       child: Scaffold(
         backgroundColor: Colors.grey[100],
         appBar: AppBar(
@@ -21,20 +69,14 @@ class RouteMasterScreen extends StatelessWidget {
           centerTitle: true,
           backgroundColor: const Color(0xFF97144D),
           iconTheme: const IconThemeData(color: Colors.white),
-          bottom: const TabBar(
+          bottom: TabBar(
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white,
-            tabs: [
-              Tab(icon: Icon(Icons.add), text: "Add Route"),
-              Tab(icon: Icon(Icons.view_list), text: "View Route"),
-            ],
+            tabs: tabs,
           ),
         ),
-        body: const TabBarView(
-          children: [
-            _AddRouteTab(),
-            _RouteListTab(),
-          ],
+        body: TabBarView(
+          children: views,
         ),
       ),
     );

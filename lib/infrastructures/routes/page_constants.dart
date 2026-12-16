@@ -23,6 +23,7 @@ class RouteName {
         static const String mapcategory = '/mapcategory';
                 static const String galeryvideo = '/galeryvideo';
                   static const String master = '/master';
+  static const String students_import_screen = '/students_import_screen';
 
   static const String results = '/results';
   static const String foundationalskills = '/foundationalskills';

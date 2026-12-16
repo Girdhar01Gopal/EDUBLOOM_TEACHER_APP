@@ -57,36 +57,36 @@ class FoundationalSkillsController extends GetxController {
   // =========================================================
   Future<void> _fetchCurrentSession() async {
     try {
+      // schoolId abhi load nahi hua to pehle load karo
+      if (schoolId.trim().isEmpty) {
+        schoolId =
+            await PrefManager().readValue(key: PrefConst.schollId) ?? "";
+      }
+
+      if (schoolId.trim().isEmpty) {
+        AppSnackbar.error("SchoolId not found");
+        return;
+      }
+
       final url = Uri.parse(
         '${AppUrl.base_url}${AppUrl.view_session}$schoolId',
       );
 
       final res = await http.get(url, headers: _headers);
 
-      final contentType = res.headers['content-type'] ?? '';
-      if (!contentType.contains('application/json')) {
-        AppSnackbar.apiError(
-            "Session API unexpected response (${res.statusCode})",
+      if (res.statusCode != 200 || !_isJson(res)) {
+        AppSnackbar.apiError("Failed to fetch session (${res.statusCode})",
             statusCode: res.statusCode);
         return;
       }
 
-      if (res.statusCode == 200) {
-        final decoded = jsonDecode(res.body) as Map<String, dynamic>;
-        final sessionModel = SessionModel.fromJson(decoded);
+      final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+      final sessionModel = SessionModel.fromJson(decoded);
 
-        // ✅ currentSession se session string lo
-        session =
-            sessionModel.currentSession?.session?.toString().trim() ?? "";
+      session = sessionModel.currentSession?.session?.toString().trim() ?? "";
 
-        if (session.isEmpty) {
-          AppSnackbar.error(
-              "No active session found. Please set a session first.");
-        }
-      } else {
-        AppSnackbar.apiError(
-            "Failed to fetch session (${res.statusCode})",
-            statusCode: res.statusCode);
+      if (session.isEmpty) {
+        AppSnackbar.error("No active session found. Please set a session first.");
       }
     } catch (e, s) {
       AppSnackbar.apiError(e, stackTrace: s);

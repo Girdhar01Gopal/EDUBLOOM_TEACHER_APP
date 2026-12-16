@@ -1,13 +1,62 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import '../controller/home_page_controller.dart'; // ✅ accessibleChildNames
 import '../controller/sectioncontroller.dart';
+
+// ✅ Access names (Master module ke children me match honge)
+// NOTE: Backend me jo activityName ho wahi yahan daalna.
+const String kSectionActivity = 'Section';
+const String kViewSectionActivity = 'ViewSection';
+const String kAddSectionActivity = 'AddSection';
 
 class sectionview extends GetView<Sectioncontroller> {
   @override
   Widget build(BuildContext context) {
+    // ✅ Access check
+    final accessible = accessibleChildNames('Master');
+    final bool hasSpecific = accessible.contains(kViewSectionActivity) ||
+        accessible.contains(kAddSectionActivity);
+    final bool hasGeneral = accessible.contains(kSectionActivity);
+
+    // Agar specific names nahi aaye lekin "Section" ka access hai -> dono dikhao
+    final bool canView = hasSpecific
+        ? accessible.contains(kViewSectionActivity)
+        : hasGeneral;
+    final bool canAdd = hasSpecific
+        ? accessible.contains(kAddSectionActivity)
+        : hasGeneral;
+
+    // ✅ Order: View Sections pehle, Add Section baad me
+    final List<Tab> tabs = [];
+    final List<Widget> views = [];
+
+    if (canView) {
+      tabs.add(const Tab(icon: Icon(Icons.view_list), text: 'View Sections'));
+      views.add(const ViewSessionTab());
+    }
+    if (canAdd) {
+      tabs.add(const Tab(icon: Icon(Icons.add), text: 'Add Section'));
+      views.add(const PostSessionTab());
+    }
+
+    // ✅ Koi access nahi
+    if (tabs.isEmpty) {
+      return Scaffold(
+        backgroundColor: Colors.grey[100],
+        appBar: AppBar(
+          title: const Text('📘 Section Management',
+            style: TextStyle(color: Colors.white),),
+          centerTitle: true,
+          backgroundColor: const Color(0xFF97144D),// AppBar color
+          iconTheme: IconThemeData(color: Colors.white), // Change the back arrow to white
+        ),
+        body: const Center(child: Text('🚫 You do not have access')),
+      );
+    }
+
     return DefaultTabController(
-      length: 2,
+      length: tabs.length,
       child: Scaffold(
         backgroundColor: Colors.grey[100],
         appBar: AppBar(
@@ -17,20 +66,14 @@ class sectionview extends GetView<Sectioncontroller> {
           centerTitle: true,
           backgroundColor: const Color(0xFF97144D),// AppBar color
           iconTheme: IconThemeData(color: Colors.white), // Change the back arrow to white
-          bottom: const TabBar(
-            tabs: [
-              Tab(icon: Icon(Icons.add), text: 'Add Section'),
-              Tab(icon: Icon(Icons.view_list), text: 'View Sections'),
-            ],
+          bottom: TabBar(
+            tabs: tabs,
             labelColor: Colors.white, // Change selected tab icon/text to white
             unselectedLabelColor: Colors.white, // Change unselected tab icon/text to white
           ),
         ),
-        body: const TabBarView(
-          children: [
-            PostSessionTab(),
-            ViewSessionTab(),
-          ],
+        body: TabBarView(
+          children: views,
         ),
       ),
     );

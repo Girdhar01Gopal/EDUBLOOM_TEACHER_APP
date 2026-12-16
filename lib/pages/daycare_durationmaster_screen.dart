@@ -2,14 +2,62 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../controller/daycare_durationmaster _controller.dart';
+import '../controller/home_page_controller.dart'; // ✅ accessibleChildNames
+
+// ✅ Access names (Master module ke children me match honge)
+// NOTE: Backend me jo activityName ho wahi yahan daalna.
+const String kDayCareDurationActivity = 'DaycareDurations';
+const String kViewDayCareDurationActivity = 'ViewDaycareDurations';
+const String kAddDayCareDurationActivity = 'AddDaycareDurations';
 
 class DayCareDurationScreen extends GetView<DayCareDurationController> {
   const DayCareDurationScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    // ✅ Access check
+    final accessible = accessibleChildNames('Master');
+    final bool hasSpecific = accessible.contains(kViewDayCareDurationActivity) ||
+        accessible.contains(kAddDayCareDurationActivity);
+    final bool hasGeneral = accessible.contains(kDayCareDurationActivity);
+
+    // Agar specific names nahi aaye lekin "DaycareDurations" ka access hai -> dono dikhao
+    final bool canView = hasSpecific
+        ? accessible.contains(kViewDayCareDurationActivity)
+        : hasGeneral;
+    final bool canAdd = hasSpecific
+        ? accessible.contains(kAddDayCareDurationActivity)
+        : hasGeneral;
+
+    // ✅ Order: View pehle, Add baad me
+    final List<Tab> tabs = [];
+    final List<Widget> views = [];
+
+    if (canView) {
+      tabs.add(const Tab(icon: Icon(Icons.view_list), text: "View"));
+      views.add(const ViewDayCareDurationTab());
+    }
+    if (canAdd) {
+      tabs.add(const Tab(icon: Icon(Icons.add), text: "Add"));
+      views.add(const AddDayCareDurationTab());
+    }
+
+    // ✅ Koi access nahi
+    if (tabs.isEmpty) {
+      return Scaffold(
+        backgroundColor: Colors.grey[100],
+        appBar: AppBar(
+          title: const Text("Day Care Duration Master", style: TextStyle(color: Colors.white)),
+          centerTitle: true,
+          backgroundColor: const Color(0xFF97144D),
+          iconTheme: const IconThemeData(color: Colors.white),
+        ),
+        body: const Center(child: Text('🚫 You do not have access')),
+      );
+    }
+
     return DefaultTabController(
-      length: 2,
+      length: tabs.length,
       child: Scaffold(
         backgroundColor: Colors.grey[100],
         appBar: AppBar(
@@ -17,20 +65,14 @@ class DayCareDurationScreen extends GetView<DayCareDurationController> {
           centerTitle: true,
           backgroundColor: const Color(0xFF97144D),
           iconTheme: const IconThemeData(color: Colors.white),
-          bottom: const TabBar(
+          bottom: TabBar(
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white,
-            tabs: [
-              Tab(icon: Icon(Icons.add), text: "Add"),
-              Tab(icon: Icon(Icons.view_list), text: "View"),
-            ],
+            tabs: tabs,
           ),
         ),
-        body: const TabBarView(
-          children: [
-            AddDayCareDurationTab(),
-            ViewDayCareDurationTab(),
-          ],
+        body: TabBarView(
+          children: views,
         ),
       ),
     );
@@ -302,7 +344,7 @@ class ViewDayCareDurationTab extends GetView<DayCareDurationController> {
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                               decoration: BoxDecoration(
-                                 color: isActive ? Colors.green.shade50 : Colors.red.shade50,
+                                color: isActive ? Colors.green.shade50 : Colors.red.shade50,
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: Text(

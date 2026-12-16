@@ -25,15 +25,15 @@ class TeacherDesignationView extends StatelessWidget {
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white,
             tabs: [
-              Tab(text: "Add Designation"),
               Tab(text: "View Designation"),
+              Tab(text: "Add Designation"),
             ],
           ),
         ),
         body: TabBarView(
           children: [
-            _AddTab(controller: controller),
             _ViewTab(controller: controller),
+            _AddTab(controller: controller),
           ],
         ),
       ),

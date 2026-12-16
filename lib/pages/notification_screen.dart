@@ -52,15 +52,15 @@ class NotificationScreen extends GetView<NotificationController> {
             labelStyle:
             TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600),
             tabs: const [
-              Tab(icon: Icon(Icons.add_alert), text: "Add Notification"),
               Tab(icon: Icon(Icons.view_list), text: "View Notification"),
+              Tab(icon: Icon(Icons.add_alert), text: "Add Notification"),
             ],
           ),
         ),
         body: const TabBarView(
           children: [
-            AddNotificationTab(),
             AllNotificationTab(),
+            AddNotificationTab(),
           ],
         ),
       ),

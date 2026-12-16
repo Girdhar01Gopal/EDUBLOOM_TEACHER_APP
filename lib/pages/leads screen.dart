@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
+import '../controller/home_page_controller.dart';
 import '../controller/leads controller.dart';
 import '../models/leads model.dart';
 
@@ -11,13 +12,47 @@ import '../models/leads model.dart';
 const Color _kMaroon = Color(0xFF97144D);
 const Color _kMaroonLight = Color(0xFFF5D9E4);
 
+// Tab access ke activityName (Leads module ke JSON se).
+const String _kAddAccess = 'AddLeads';
+const String _kViewAccess = 'LeadsView';
+
 class LeadsScreen extends GetView<LeadsController> {
   const LeadsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final accessible = accessibleChildNames('Leads');
+    final canAdd = accessible.contains(_kAddAccess);
+    final canView = accessible.contains(_kViewAccess);
+
+    // View pehle, Add baad me
+    final tabs = <Tab>[
+      if (canView) const Tab(icon: Icon(Icons.view_list_outlined), text: "View Leads"),
+      if (canAdd) const Tab(icon: Icon(Icons.person_add_alt_1_outlined), text: "Add Lead"),
+    ];
+    final pages = <Widget>[
+      if (canView) const _ViewLeadsTab(),
+      if (canAdd) const _AddLeadTab(),
+    ];
+
+    if (tabs.isEmpty) {
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text(
+            "Leads",
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          ),
+          centerTitle: true,
+          backgroundColor: _kMaroon,
+          elevation: 0,
+          iconTheme: const IconThemeData(color: Colors.white),
+        ),
+        body: const Center(child: Text("No access")),
+      );
+    }
+
     return DefaultTabController(
-      length: 2,
+      length: tabs.length,
       child: Scaffold(
         backgroundColor: const Color(0xFFF5F5F5),
         appBar: AppBar(
@@ -29,28 +64,20 @@ class LeadsScreen extends GetView<LeadsController> {
           backgroundColor: _kMaroon,
           elevation: 0,
           iconTheme: const IconThemeData(color: Colors.white),
-          bottom: const TabBar(
+          bottom: TabBar(
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white70,
             indicatorColor: Colors.white,
-            tabs: [
-              Tab(icon: Icon(Icons.person_add_alt_1_outlined), text: "Add Lead"),
-              Tab(icon: Icon(Icons.view_list_outlined), text: "View Leads"),
-            ],
+            tabs: tabs,
           ),
         ),
-        body: const TabBarView(
-          children: [
-            _AddLeadTab(),
-            _ViewLeadsTab(),
-          ],
-        ),
+        body: TabBarView(children: pages),
       ),
     );
   }
 }
 
-// ═══════════════════════ TAB 1 — Add / Edit Lead ═══════════════════════
+// ═══════════════════════ TAB — Add / Edit Lead ═══════════════════════
 class _AddLeadTab extends GetView<LeadsController> {
   const _AddLeadTab();
 
@@ -444,7 +471,7 @@ class _AddLeadTab extends GetView<LeadsController> {
   }
 }
 
-// ═══════════════════════ TAB 2 — View Leads ═══════════════════════
+// ═══════════════════════ TAB — View Leads ═══════════════════════
 class _ViewLeadsTab extends GetView<LeadsController> {
   const _ViewLeadsTab();
 
@@ -524,7 +551,9 @@ class _LeadCard extends GetView<LeadsController> {
   // ignore: unused_element
   void _edit(BuildContext context) {
     controller.loadForEdit(item);
-    DefaultTabController.of(context).animateTo(0);
+    // Add tab last me hai (View pehle, Add baad me)
+    final tc = DefaultTabController.of(context);
+    tc.animateTo(tc.length - 1);
   }
 
   @override

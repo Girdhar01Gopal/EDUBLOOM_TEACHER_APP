@@ -45,22 +45,22 @@ class StudentScreen extends GetView<StudentController> {
     // ── Access check: 'Student' module ke andar konsi child
     // activities (AddStudent / ViewStudent) allow hain ──────
     final accessible = accessibleChildNames('Student');
-    final bool showAdd = accessible.contains('AddStudent');
-    final bool showView = accessible.contains('ViewStudent');
+    final bool showAdd = accessible.contains('ViewStudent');
+    final bool showView = accessible.contains('AddStudent');
 
     final List<Tab> tabs = [];
     final List<Widget> tabViews = [];
 
     if (showAdd) {
       tabs.add(const Tab(
-          icon: Icon(Icons.person_add_alt_1, size: 20), text: 'Add Student'));
-      tabViews.add(const AddStudentTab());
+          icon: Icon(Icons.person_add_alt_1, size: 20), text: 'View Students'));
+      tabViews.add(const ViewStudentTab());
     }
     if (showView) {
       tabs.add(const Tab(
           icon: Icon(Icons.people_alt_outlined, size: 20),
-          text: 'View Students'));
-      tabViews.add(const ViewStudentTab());
+          text: 'Add Student'));
+      tabViews.add(const AddStudentTab());
     }
 
     // Agar dono ka access nahi hai to empty-state dikhado

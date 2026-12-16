@@ -58,6 +58,7 @@ dependencies:
   flutter_otp_text_field:
   image_picker:
   multi_select_flutter:
+  excel:
   dio:
   connectivity_plus:
   file_picker: ^8.1.4
@@ -84,6 +85,7 @@ flutter:
   assets:
     - assets/image/
     - assets/images/
+    - assets/StudentImportFormat.xlsx
 
   fonts:
     - family: Poppins

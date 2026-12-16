@@ -44,15 +44,15 @@ class Behaviourview extends GetView<Behaviourcontroller> {
               fontWeight: FontWeight.w600,
             ),
             tabs: const [
-              Tab(text: "Add Behaviour"),
               Tab(text: "View Behaviour"),
+              Tab(text: "Add Behaviour"),
             ],
           ),
         ),
         body: TabBarView(
           children: [
-            PostActivity(),
             ViewActivityScreen(),
+            PostActivity(),
           ],
         ),
       ),

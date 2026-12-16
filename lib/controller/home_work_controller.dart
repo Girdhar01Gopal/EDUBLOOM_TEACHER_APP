@@ -64,12 +64,20 @@ class HomeworkController extends GetxController {
   var isClassTeacherLogin = false.obs; // true => ClassTeacher API se data mila
   var classTeacherList = <ClassTeacherFilterData>[].obs;
 
-  @override
-  void onInit() async {
-    super.onInit();
+  // Prefs load hone ka wait karne ke liye
+  late final Future<void> _ready;
 
-    schoolId = await PrefManager().readValue(key: PrefConst.schollId);
-    session.value = await PrefManager().readValue(key: PrefConst.session);
+  @override
+  void onInit() {
+    super.onInit();
+    _ready = _loadPrefs();
+    _loadDropdowns();
+  }
+
+  Future<void> _loadPrefs() async {
+    schoolId = (await PrefManager().readValue(key: PrefConst.schollId)) ?? "";
+    session.value =
+        (await PrefManager().readValue(key: PrefConst.session)) ?? "";
 
     // 🆕 Staff vs Teacher role check — PrefConst.RName == "schoolstaff"
     final rawRole =
@@ -80,6 +88,10 @@ class HomeworkController extends GetxController {
     final role = rawRole.toLowerCase();
     isStaffLogin.value = role == "schoolstaff";
     debugPrint("👤 Role read: '$role' | isStaffLogin: ${isStaffLogin.value}");
+  }
+
+  Future<void> _loadDropdowns() async {
+    await _ready;
 
     if (isStaffLogin.value) {
       // 🟢 STAFF — direct staff APIs
@@ -93,7 +105,6 @@ class HomeworkController extends GetxController {
     }
 
     await fetchsubjectdata();
-    fetchHomework();
   }
 
   String getDisplayDate() {
@@ -144,6 +155,7 @@ class HomeworkController extends GetxController {
   Future<void> fetchHomework() async {
     try {
       isLoading(true);
+      await _ready; // pehle session aur role load hone do
 
       final userId = await PrefManager().readValue(key: PrefConst.Userid);
 

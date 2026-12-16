@@ -50,12 +50,12 @@ class NoteScreen extends GetView<NoteController> {
           bottom: const TabBar(
             tabs: [
               Tab(
-                icon: Icon(Icons.note_add, color: Colors.white),
-                text: "Add Note",
-              ),
-              Tab(
                 icon: Icon(Icons.notes, color: Colors.white),
                 text: "View Notes",
+              ),
+              Tab(
+                icon: Icon(Icons.note_add, color: Colors.white),
+                text: "Add Note",
               ),
             ],
             labelColor: Colors.white,
@@ -64,8 +64,8 @@ class NoteScreen extends GetView<NoteController> {
         ),
         body: const TabBarView(
           children: [
-            AddNoteTab(),
             ViewNoteTab(),
+            AddNoteTab(),
           ],
         ),
       ),

@@ -49,11 +49,11 @@ class HomeworkScreen extends GetView<HomeworkController> {
           bottom: const TabBar(
             tabs: [
               Tab(
-                  icon: Icon(Icons.add, color: Colors.white),
-                  text: "Add Homework"),
-              Tab(
                   icon: Icon(Icons.view_list, color: Colors.white),
                   text: "View Homework"),
+              Tab(
+                  icon: Icon(Icons.add, color: Colors.white),
+                  text: "Add Homework"),
             ],
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white,
@@ -61,8 +61,8 @@ class HomeworkScreen extends GetView<HomeworkController> {
         ),
         body: const TabBarView(
           children: [
-            AddHomeworkTab(),
             ViewHomeworkTab(),
+            AddHomeworkTab(),
           ],
         ),
       ),
@@ -104,6 +104,7 @@ class AddHomeworkTab extends GetView<HomeworkController> {
               onTap: () => controller.pickDate(context),
               child: AbsorbPointer(
                 child: TextFormField(
+                  key: ValueKey(controller.getDisplayDate()),
                   decoration: const InputDecoration(
                     labelText: 'Homework Date',
                     border: OutlineInputBorder(),

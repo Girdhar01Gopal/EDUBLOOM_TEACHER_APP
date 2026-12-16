@@ -77,11 +77,11 @@ class LeaveRequestScreen extends GetView<LeaveRequestController> {
             tabs: [
               Tab(
                 icon: Icon(Icons.edit_calendar, color: Colors.white),
-                text: "Apply Leave",
+                text: "View Requests",
               ),
               Tab(
                 icon: Icon(Icons.view_list, color: Colors.white),
-                text: "View Requests",
+                text: "Apply Leave",
               ),
             ],
             labelColor: Colors.white,
@@ -89,7 +89,7 @@ class LeaveRequestScreen extends GetView<LeaveRequestController> {
           ),
         ),
         body: const TabBarView(
-          children: [AddLeaveRequestTab(), ViewLeaveRequestTab()],
+          children: [ViewLeaveRequestTab(), AddLeaveRequestTab()],
         ),
       ),
     );

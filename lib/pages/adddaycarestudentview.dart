@@ -104,16 +104,17 @@ class StudentScreen2
     final List<Tab> tabs = [];
     final List<Widget> tabViews = [];
 
-    if (showAdd) {
-      tabs.add(const Tab(
-          icon: Icon(Icons.person_add_alt_1, size: 20), text: 'Add Student'));
-      tabViews.add(const AddDaycareStudentTab());
-    }
+    // ✅ Order: View Students pehle, Add Student baad me
     if (showView) {
       tabs.add(const Tab(
           icon: Icon(Icons.people_alt_outlined, size: 20),
           text: 'View Students'));
       tabViews.add(const ViewDaycareStudentTab());
+    }
+    if (showAdd) {
+      tabs.add(const Tab(
+          icon: Icon(Icons.person_add_alt_1, size: 20), text: 'Add Student'));
+      tabViews.add(const AddDaycareStudentTab());
     }
 
     // Agar dono ka access nahi hai to empty-state dikhado

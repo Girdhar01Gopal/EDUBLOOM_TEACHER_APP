@@ -1,9 +1,15 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart' hide Route;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:excel/excel.dart' as xl; // 🆕 Excel file padhne ke liye
+import 'package:archive/archive.dart'; // 🆕 xlsx (zip) ki styles theek karne ke liye
 import '../models/pre school student teach stu filter api model.dart';
 import '../models/session_model.dart' as session_model;
 import '../infrastructures/routes/page_constants.dart';
@@ -86,6 +92,30 @@ class StudentController extends GetxController {
   var isLoading = false.obs;
   var isSubmitting = false.obs;
   final isStoppageLoading = false.obs;
+
+  // 🆕 Students Import (Excel)
+  // Server par rakhi hui format file (pehle yahi try hoti hai)
+  static const String importFormatUrl =
+      'https://playschool.edubloom.in/Upload/StuImportformat/StudentImportFormat.xlsx';
+  // Server se na mile (no internet etc.) to app ke andar wali file (pubspec assets me hai)
+  static const String importFormatAsset = 'assets/StudentImportFormat.xlsx';
+
+  // ✅ Import / Export APIs
+  static const String importApiPath = 'api/StudentApp/StudentImport';
+  static const String exportApiPath = 'api/StudentApp/ExportClassStudentsExcel';
+
+  var importFile = Rx<File?>(null);
+  var importFileName = ''.obs;
+  var isImporting = false.obs;
+  var isDownloadingFormat = false.obs;
+
+  // 🆕 Import ke time Excel me mili galtiyan (row-wise) — screen par dikhti hain
+  var importErrors = <String>[].obs;
+
+  // 🆕 Export (Class + Section ke students ki Excel)
+  var exportClass = Rx<ClassItem?>(null);
+  var exportSection = Rxn<ListDatta>();
+  var isExporting = false.obs;
 
   // 🆕 Role / Teacher-type detection (class & section dropdown ke liye) — Attendance jaisa
   var isStaffLogin = false.obs; // true => "schoolstaff" role
@@ -1054,6 +1084,542 @@ class StudentController extends GetxController {
 
   void setSelectedSection(ListDatta? section) {
     selectedSection.value = section;
+  }
+
+  // ============================================================
+  // 🆕 STUDENTS IMPORT (Excel)
+  // ============================================================
+
+  /// Format file: pehle server URL se, na mile to app ki assets wali file se.
+  /// Phir share sheet khulta hai (save / WhatsApp / Excel me open).
+  Future<void> downloadImportFormat() async {
+    if (isDownloadingFormat.value) return;
+    isDownloadingFormat.value = true;
+    try {
+      List<int>? bytes;
+
+      // 1️⃣ Server URL
+      try {
+        final res = await http
+            .get(Uri.parse(importFormatUrl))
+            .timeout(const Duration(seconds: 20));
+        if (res.statusCode == 200 && res.bodyBytes.isNotEmpty) {
+          bytes = res.bodyBytes;
+          print('✅ Import format: from server');
+        } else {
+          print('⚠️ Import format server status: ${res.statusCode}');
+        }
+      } catch (e) {
+        print('⚠️ Import format server fail: $e');
+      }
+
+      // 2️⃣ Fallback: assets
+      if (bytes == null) {
+        final data = await rootBundle.load(importFormatAsset);
+        bytes = data.buffer.asUint8List();
+        print('✅ Import format: from assets');
+      }
+
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/StudentImportFormat.xlsx');
+      await file.writeAsBytes(bytes, flush: true);
+
+      await Share.shareXFiles(
+        [XFile(file.path)],
+        text: 'Student Import Format',
+      );
+    } catch (e, st) {
+      AppSnackbar.apiError(e, stackTrace: st);
+    } finally {
+      isDownloadingFormat.value = false;
+    }
+  }
+
+  Future<void> pickImportFile() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['xlsx'],
+      );
+      if (result != null && result.files.single.path != null) {
+        importFile.value = File(result.files.single.path!);
+        importFileName.value = result.files.single.name;
+        importErrors.clear();
+      }
+    } catch (e, st) {
+      AppSnackbar.apiError(e, stackTrace: st);
+    }
+  }
+
+  void clearImportFile() {
+    importFile.value = null;
+    importFileName.value = '';
+    importErrors.clear();
+  }
+
+  // ---------- Excel helpers ----------
+
+  /// Excel cell ko hamesha clean String me badalta hai (date => DD-MM-YYYY,
+  /// 12 digit Aadhar jaise numbers => bina ".0" ke).
+  String _cell(List<xl.Data?> row, int i) {
+    if (i >= row.length) return '';
+    final v = row[i]?.value;
+    if (v == null) return '';
+    if (v is xl.DateCellValue) {
+      return '${v.day.toString().padLeft(2, '0')}-'
+          '${v.month.toString().padLeft(2, '0')}-${v.year}';
+    }
+    if (v is xl.DateTimeCellValue) {
+      return '${v.day.toString().padLeft(2, '0')}-'
+          '${v.month.toString().padLeft(2, '0')}-${v.year}';
+    }
+    if (v is xl.IntCellValue) return v.value.toString();
+    if (v is xl.DoubleCellValue) {
+      final d = v.value;
+      return d == d.truncateToDouble() ? d.toInt().toString() : d.toString();
+    }
+    final s = v.toString().trim();
+    return s == 'null' ? '' : s;
+  }
+
+  /// DD-MM-YYYY (ya DD/MM/YYYY, YYYY-MM-DD) => DateTime. Galat ho to null.
+  DateTime? _parseDate(String s) {
+    final nums = RegExp(r'\d+')
+        .allMatches(s)
+        .map((m) => int.parse(m.group(0)!))
+        .toList();
+    if (nums.length < 3) return null;
+    int d, m, y;
+    if (nums[0] > 31) {
+      y = nums[0];
+      m = nums[1];
+      d = nums[2];
+    } else {
+      d = nums[0];
+      m = nums[1];
+      y = nums[2];
+    }
+    if (y < 100) y += 2000;
+    if (m < 1 || m > 12 || d < 1 || d > 31 || y < 1900) return null;
+    return DateTime(y, m, d);
+  }
+
+  String _norm(String s) => s.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+
+  /// Mobile number: sirf digits, +91 / 0 hata ke last 10 digit.
+  String _phone(String s) {
+    final d = s.replaceAll(RegExp(r'\D'), '');
+    return d.length > 10 ? d.substring(d.length - 10) : d;
+  }
+
+  String _yesNo(String s) {
+    final t = s.trim().toLowerCase();
+    if (t == 'yes' || t == 'y' || t == 'true' || t == '1') return 'Yes';
+    return 'No';
+  }
+
+  String _gender(String s) {
+    final t = s.trim().toLowerCase();
+    if (t.startsWith('g')) return 'Girl';
+    if (t.startsWith('b')) return 'Boy';
+    return s.trim();
+  }
+
+  xl.Excel _decodeExcel(List<int> bytes) {
+    try {
+      return xl.Excel.decodeBytes(bytes);
+    } catch (e) {
+      print('⚠️ Excel direct decode failed ($e) — clean styles then retry');
+      return xl.Excel.decodeBytes(_cleanXlsxStyles(bytes));
+    }
+  }
+
+
+  List<int> _cleanXlsxStyles(List<int> bytes) {
+    final archive = ZipDecoder().decodeBytes(bytes);
+    final cleaned = Archive();
+
+    for (final f in archive.files) {
+      if (f.isFile && f.name == 'xl/styles.xml') {
+        var xml = utf8.decode(f.content as List<int>, allowMalformed: true);
+        xml = xml.replaceAllMapped(
+          RegExp(r'''<numFmt\s[^>]*?numFmtId=["'](\d+)["'][^>]*?/>'''),
+              (m) => (int.tryParse(m.group(1) ?? '') ?? 164) < 164 ? '' : m.group(0)!,
+        );
+        final data = utf8.encode(xml);
+        cleaned.addFile(ArchiveFile(f.name, data.length, data));
+      } else {
+        cleaned.addFile(f);
+      }
+    }
+
+    final out = ZipEncoder().encode(cleaned);
+    if (out == null) return bytes;
+    return out;
+  }
+
+  /// Importer: Excel padho => har row ko StudentImport API ke JSON me badlo
+  /// => ek hi baar me poori array POST karo.
+  Future<void> importStudents() async {
+    if (isImporting.value) return; // double tap guard
+    if (importFile.value == null) {
+      AppSnackbar.error('Please select an Excel file first');
+      return;
+    }
+
+    importErrors.clear();
+    isImporting.value = true;
+    try {
+      // ---- 1) Excel read ----
+      final bytes = await importFile.value!.readAsBytes();
+      final excel = _decodeExcel(bytes);
+      if (excel.tables.isEmpty) {
+        AppSnackbar.error('The Excel file is empty');
+        return;
+      }
+      final sheet = excel.tables[excel.tables.keys.first]!;
+      final userId =
+      ((await PrefManager().readValue(key: PrefConst.Userid)) ?? '')
+          .toString();
+
+      final nowIso = DateTime.now().toIso8601String();
+      final students = <Map<String, dynamic>>[];
+      final errors = <String>[];
+      final seenAdmission = <String>{};
+
+      // ---- 2) Rows => JSON (row 1 = header, isliye index 1 se) ----
+      for (int r = 1; r < sheet.rows.length; r++) {
+        final row = sheet.rows[r];
+
+        // Column order = StudentImportFormat.xlsx (A..Y)
+        final admNo = _cell(row, 1); // B
+        final name = _cell(row, 2); // C
+        final genderTxt = _cell(row, 3); // D
+        final dobTxt = _cell(row, 4); // E
+        final yearTxt = _cell(row, 5); // F
+        final classTxt = _cell(row, 6); // G
+        final sectionTxt = _cell(row, 7); // H
+        final admDateTxt = _cell(row, 8); // I
+        final fName = _cell(row, 9); // J
+        final fOcc = _cell(row, 10); // K
+        final fMobile = _cell(row, 11); // L
+        final mName = _cell(row, 12); // M
+        final mMobile = _cell(row, 13); // N
+        final waNo = _cell(row, 14); // O
+        final pEmail = _cell(row, 15); // P
+        final guardian = _cell(row, 16); // Q
+        final daycare = _cell(row, 17); // R
+        final addr = _cell(row, 18); // S
+        final blood = _cell(row, 19); // T
+        final aadhar = _cell(row, 20); // U
+        final transport = _cell(row, 21); // V
+        final transType = _cell(row, 22); // W
+        final routeTxt = _cell(row, 23); // X
+        final pickup = _cell(row, 24); // Y
+
+        // Bilkul khali row skip
+        final anyData = [
+          admNo, name, genderTxt, dobTxt, classTxt, sectionTxt, fName,
+          fMobile, mName, mMobile, addr
+        ].any((e) => e.trim().isNotEmpty);
+        if (!anyData) continue;
+
+        final line = r + 1; // Excel me jo row number dikhta hai
+        final missing = <String>[];
+        if (admNo.isEmpty) missing.add('Admission No');
+        if (name.isEmpty) missing.add('Student Name');
+        if (genderTxt.isEmpty) missing.add('Gender');
+        if (dobTxt.isEmpty) missing.add('DOB');
+        if (classTxt.isEmpty) missing.add('Class');
+        if (sectionTxt.isEmpty) missing.add('Section');
+        if (admDateTxt.isEmpty) missing.add('Date of Admission');
+        if (fName.isEmpty) missing.add('Father Name');
+        if (missing.isNotEmpty) {
+          errors.add('Row $line: ${missing.join(', ')} required');
+          continue;
+        }
+
+        final dobDate = _parseDate(dobTxt);
+        if (dobDate == null) {
+          errors.add('Row $line: DOB "$dobTxt" is invalid (use DD-MM-YYYY)');
+          continue;
+        }
+        final admDate = _parseDate(admDateTxt);
+        if (admDate == null) {
+          errors.add(
+              'Row $line: Date of Admission "$admDateTxt" is invalid (use DD-MM-YYYY)');
+          continue;
+        }
+
+        // Class / Section name => id (app me jo classes/sections available hain unhi me se)
+        ClassItem? cls;
+        for (final c in classes) {
+          if (_norm(c.className) == _norm(classTxt)) {
+            cls = c;
+            break;
+          }
+        }
+        if (cls == null) {
+          errors.add('Row $line: Class "$classTxt" not found');
+          continue;
+        }
+        ListDatta? sec;
+        for (final s in sectionList) {
+          if (_norm(s.section ?? '') == _norm(sectionTxt)) {
+            sec = s;
+            break;
+          }
+        }
+        if (sec == null) {
+          errors.add('Row $line: Section "$sectionTxt" not found');
+          continue;
+        }
+
+        if (!seenAdmission.add(_norm(admNo))) {
+          errors.add('Row $line: Admission No "$admNo" is repeated in the file');
+          continue;
+        }
+
+        final isDaycare = _yesNo(daycare) == 'Yes';
+        final isTransport = _yesNo(transport) == 'Yes';
+        final yearClean = yearTxt.replaceAll(RegExp(r'\s+'), '');
+        final routeMatch = RegExp(r'\d+').firstMatch(routeTxt);
+
+        students.add({
+          "addDaycare": _yesNo(daycare),
+          "isDaycare": isDaycare,
+          "studentId": 0,
+          "admissionNo": admNo.trim(),
+          "session": yearClean.isEmpty ? session.value : yearClean,
+          "studentName": name.trim(),
+          "sex": _gender(genderTxt),
+          "dob": dobDate.toIso8601String(),
+          "classId": cls.classId,
+          "sectionId": int.tryParse(sec.sectionId.toString()) ?? 0,
+          "dateOfAdmission": admDate.toIso8601String(),
+          "fatherName": fName.trim(),
+          "foccupation": fOcc.trim(),
+          "fmobileno": _phone(fMobile),
+          "motherName": mName.trim(),
+          "mmobileno": _phone(mMobile),
+          "whatsAppNo": _phone(waNo),
+          "femail": pEmail.trim().toLowerCase(),
+          "guardianName": guardian.trim(),
+          "faddressRes": addr.trim(),
+          "bloodGroup": blood.trim(),
+          "aAdharNo": aadhar.replaceAll(RegExp(r'\s+'), ''),
+          "transportUser": isTransport ? 'Yes' : 'No',
+          "transportType": isTransport ? transType.trim() : '',
+          "routeNo": isTransport && routeMatch != null
+              ? int.parse(routeMatch.group(0)!)
+              : 0,
+          "pickupPoint": isTransport ? pickup.trim() : '',
+          "action": "1",
+          "createDate": nowIso,
+          "createBy": userId,
+          "schoolId": schoolId,
+        });
+      }
+
+      // ---- 3) Galti mili to API call nahi, pehle Excel theek karwao ----
+      if (errors.isNotEmpty) {
+        importErrors.assignAll(errors);
+        AppSnackbar.error(
+            '${errors.length} problem(s) found in the Excel file. Please fix and try again.');
+        return;
+      }
+      if (students.isEmpty) {
+        AppSnackbar.error('No student rows found in the Excel file');
+        return;
+      }
+
+      // ---- 4) API call ----
+      final uri = Uri.parse('${AppUrl.base_url}$importApiPath');
+
+      // 🔍 DEBUG
+      print('IMPORT URL: $uri');
+      print('IMPORT COUNT: ${students.length}');
+      print('IMPORT FIRST ROW: ${students.first}');
+
+      final res = await http
+          .post(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode(students),
+      )
+          .timeout(const Duration(minutes: 3));
+
+      print('IMPORT STATUS: ${res.statusCode}');
+      print('IMPORT BODY: ${res.body}');
+
+      if (res.statusCode == 200) {
+        dynamic data;
+        try {
+          data = jsonDecode(res.body);
+        } catch (_) {
+          data = null;
+        }
+
+        if ((data is Map && data['isSuccess'] == true) || data == true) {
+          final msg = (data is Map
+              ? (data['popupMessage'] ?? data['messages'])
+              : null) ??
+              '${students.length} students imported successfully';
+          clearImportFile();
+          await fetchVStudents();
+          AppSnackbar.success(msg.toString());
+        } else if (data is Map) {
+          final msg = (data['popupMessage'] ?? data['messages'] ??
+              'Import failed')
+              .toString();
+          AppSnackbar.error(msg);
+        } else {
+          AppSnackbar.error('Unexpected response: ${res.body}');
+        }
+      } else {
+        AppSnackbar.apiError('Import failed: ${res.body}',
+            statusCode: res.statusCode);
+      }
+    } catch (e, st) {
+      AppSnackbar.apiError(e, stackTrace: st);
+    } finally {
+      isImporting.value = false;
+    }
+  }
+
+  // ============================================================
+  // 🆕 EXPORT CLASS STUDENTS (Excel)
+  // ============================================================
+
+  /// Selected Class + Section ke students ki Excel server se lekar share sheet kholta hai.
+  Future<void> exportClassStudents() async {
+    if (isExporting.value) return;
+    final cls = exportClass.value;
+    final sec = exportSection.value;
+    if (cls == null) {
+      AppSnackbar.error('Please select a class');
+      return;
+    }
+    if (sec == null) {
+      AppSnackbar.error('Please select a section');
+      return;
+    }
+
+    isExporting.value = true;
+    try {
+      final uri = Uri.parse('${AppUrl.base_url}$exportApiPath');
+      final body = {
+        "schoolId": schoolId,
+        "classId": cls.classId,
+        "sectionId": int.tryParse(sec.sectionId.toString()) ?? 0,
+        "session": session.value,
+        "clasName": cls.className,
+      };
+
+      // 🔍 DEBUG
+      print('EXPORT URL: $uri');
+      print('EXPORT BODY: $body');
+
+      final res = await http
+          .post(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode(body),
+      )
+          .timeout(const Duration(minutes: 2));
+
+      print('EXPORT STATUS: ${res.statusCode}');
+
+      if (res.statusCode != 200) {
+        AppSnackbar.apiError('Export failed: ${res.body}',
+            statusCode: res.statusCode);
+        return;
+      }
+
+      List<int>? bytes;
+      final b = res.bodyBytes;
+
+      // A) Server seedha xlsx file bhejta hai (xlsx = zip => "PK")
+      if (b.length > 4 && b[0] == 0x50 && b[1] == 0x4B) {
+        bytes = b;
+      } else {
+        // B) JSON me file ka link ya base64 aata hai
+        dynamic data;
+        try {
+          data = jsonDecode(res.body);
+        } catch (_) {
+          data = null;
+        }
+
+        if (data is Map) {
+          String candidate = '';
+          for (final k in [
+            'fileUrl', 'url', 'filePath', 'path', 'file', 'fileName', 'data'
+          ]) {
+            final v = data[k];
+            if (v is String && v.trim().isNotEmpty) {
+              candidate = v.trim();
+              break;
+            }
+          }
+
+          if (candidate.isNotEmpty) {
+            if (candidate.startsWith('http')) {
+              final f = await http.get(Uri.parse(candidate));
+              if (f.statusCode == 200 && f.bodyBytes.isNotEmpty) {
+                bytes = f.bodyBytes;
+              }
+            } else if (candidate.length > 200 && !candidate.contains(' ')) {
+              try {
+                bytes = base64Decode(candidate);
+              } catch (_) {}
+            } else {
+              final rel = candidate.startsWith('/')
+                  ? candidate.substring(1)
+                  : candidate;
+              final f = await http.get(Uri.parse('${AppUrl.base_url}$rel'));
+              if (f.statusCode == 200 && f.bodyBytes.isNotEmpty) {
+                bytes = f.bodyBytes;
+              }
+            }
+          }
+
+          if (bytes == null) {
+            final msg = (data['popupMessage'] ?? data['messages'] ??
+                'Export failed')
+                .toString();
+            AppSnackbar.error(msg);
+            return;
+          }
+        }
+      }
+
+      if (bytes == null) {
+        AppSnackbar.error('Unexpected export response');
+        return;
+      }
+
+      final safeName = '${cls.className}_${sec.section ?? ''}'
+          .replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_');
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/Students_$safeName.xlsx');
+      await file.writeAsBytes(bytes, flush: true);
+
+      await Share.shareXFiles(
+        [XFile(file.path)],
+        text: 'Students - ${cls.className} ${sec.section ?? ''}',
+      );
+    } catch (e, st) {
+      AppSnackbar.apiError(e, stackTrace: st);
+    } finally {
+      isExporting.value = false;
+    }
   }
 }
 

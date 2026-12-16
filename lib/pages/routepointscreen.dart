@@ -2,10 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
+import '../controller/home_page_controller.dart'; // ✅ accessibleChildNames
 import '../controller/routepointmaster_controller.dart';
 import '../models/routeno.dart';
 import '../models/route_point_model.dart';
 import '../utils/app_snackbar.dart'; // ✅ AppSnackbar
+
+// ✅ Access names (Master module ke children me match honge)
+// NOTE: Backend me jo activityName ho wahi yahan daalna.
+const String kRoutePointActivity = 'RoutePoint';
+const String kViewRoutePointActivity = 'ViewRoutePoint';
+const String kAddRoutePointActivity = 'AddRoutePoint';
 
 class RoutePointMasterScreen extends StatelessWidget {
   const RoutePointMasterScreen({super.key});
@@ -14,8 +21,52 @@ class RoutePointMasterScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     Get.put(RoutePointController());
 
+    // ✅ Access check
+    final accessible = accessibleChildNames('Master');
+    final bool hasSpecific = accessible.contains(kViewRoutePointActivity) ||
+        accessible.contains(kAddRoutePointActivity);
+    final bool hasGeneral = accessible.contains(kRoutePointActivity);
+
+    // Agar specific names nahi aaye lekin "RoutePoint" ka access hai -> dono dikhao
+    final bool canView = hasSpecific
+        ? accessible.contains(kViewRoutePointActivity)
+        : hasGeneral;
+    final bool canAdd = hasSpecific
+        ? accessible.contains(kAddRoutePointActivity)
+        : hasGeneral;
+
+    // ✅ Order: Route Point List pehle, Add Route Point baad me
+    final List<Tab> tabs = [];
+    final List<Widget> views = [];
+
+    if (canView) {
+      tabs.add(const Tab(icon: Icon(Icons.view_list), text: "Route Point List"));
+      views.add(const _RoutePointListTab());
+    }
+    if (canAdd) {
+      tabs.add(const Tab(icon: Icon(Icons.add_location_alt), text: "Add Route Point"));
+      views.add(const _AddRoutePointTab());
+    }
+
+    // ✅ Koi access nahi
+    if (tabs.isEmpty) {
+      return Scaffold(
+        backgroundColor: Colors.grey[100],
+        appBar: AppBar(
+          title: const Text(
+            "📍 Route Point Master",
+            style: TextStyle(color: Colors.white),
+          ),
+          centerTitle: true,
+          backgroundColor: const Color(0xFF6E0F38),
+          iconTheme: const IconThemeData(color: Colors.white),
+        ),
+        body: const Center(child: Text('🚫 You do not have access')),
+      );
+    }
+
     return DefaultTabController(
-      length: 2,
+      length: tabs.length,
       child: Scaffold(
         backgroundColor: Colors.grey[100],
         appBar: AppBar(
@@ -26,20 +77,14 @@ class RoutePointMasterScreen extends StatelessWidget {
           centerTitle: true,
           backgroundColor: const Color(0xFF6E0F38),
           iconTheme: const IconThemeData(color: Colors.white),
-          bottom: const TabBar(
+          bottom: TabBar(
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white,
-            tabs: [
-              Tab(icon: Icon(Icons.add_location_alt), text: "Add Route Point"),
-              Tab(icon: Icon(Icons.view_list), text: "Route Point List"),
-            ],
+            tabs: tabs,
           ),
         ),
-        body: const TabBarView(
-          children: [
-            _AddRoutePointTab(),
-            _RoutePointListTab(),
-          ],
+        body: TabBarView(
+          children: views,
         ),
       ),
     );

@@ -43,15 +43,15 @@ class Mealactivityview extends GetView<Mealcontroller> {
               fontWeight: FontWeight.w600,
             ),
             tabs: const [
-              Tab(text: "Add Meal Activity"),
               Tab(text: "View Meal Activity"),
+              Tab(text: "Add Meal Activity"),
             ],
           ),
         ),
         body: TabBarView(
           children: [
-            PostActivity(),
             ViewActivityScreen(),
+            PostActivity(),
           ],
         ),
       ),
@@ -666,6 +666,8 @@ Widget _submitButton(Mealcontroller controller) {
     height: 50,
     child: ElevatedButton.icon(
       onPressed: () async {
+        if (controller.isSubmitting.value) return;
+
         final success = await controller.postActivityToApi(controller.selectedStudentIds);
         if (success) {
           AppSnackbar.success("Meal Activity posted successfully");

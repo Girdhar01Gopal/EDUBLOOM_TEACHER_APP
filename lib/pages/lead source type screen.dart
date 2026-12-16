@@ -1,19 +1,55 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../controller/home_page_controller.dart';
 import '../controller/lead source type controller.dart';
 import '../models/lead_source_type_model.dart';
 
 // Teacher app brand color
 const Color _kMaroon = Color(0xFF97144D);
 
+// Tab access ke activityName (Leads module ke JSON se).
+// Alag Add/View permission aaye to yahan naam badal dena.
+const String _kAddAccess = 'LeadSourceType';
+const String _kViewAccess = 'LeadSourceType';
+
 class LeadSourceTypeScreen extends GetView<LeadSourceTypeController> {
   const LeadSourceTypeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final accessible = accessibleChildNames('Leads');
+    final canAdd = accessible.contains(_kAddAccess);
+    final canView = accessible.contains(_kViewAccess);
+
+    // View pehle, Add baad me
+    final tabs = <Tab>[
+      if (canView) const Tab(icon: Icon(Icons.view_list_outlined), text: "View"),
+      if (canAdd) const Tab(icon: Icon(Icons.add_circle_outline), text: "Add"),
+    ];
+    final pages = <Widget>[
+      if (canView) _ListTab(canEdit: canAdd),
+      if (canAdd) const _AddTab(),
+    ];
+
+    if (tabs.isEmpty) {
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text(
+            "Lead Source Type",
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          ),
+          centerTitle: true,
+          backgroundColor: _kMaroon,
+          elevation: 0,
+          iconTheme: const IconThemeData(color: Colors.white),
+        ),
+        body: const Center(child: Text("No access")),
+      );
+    }
+
     return DefaultTabController(
-      length: 2,
+      length: tabs.length,
       child: Scaffold(
         backgroundColor: const Color(0xFFF5F5F5),
         appBar: AppBar(
@@ -25,22 +61,14 @@ class LeadSourceTypeScreen extends GetView<LeadSourceTypeController> {
           backgroundColor: _kMaroon,
           elevation: 0,
           iconTheme: const IconThemeData(color: Colors.white),
-          bottom: const TabBar(
+          bottom: TabBar(
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white70,
             indicatorColor: Colors.white,
-            tabs: [
-              Tab(icon: Icon(Icons.add_circle_outline), text: "Add"),
-              Tab(icon: Icon(Icons.view_list_outlined), text: "View"),
-            ],
+            tabs: tabs,
           ),
         ),
-        body: const TabBarView(
-          children: [
-            _AddTab(),
-            _ListTab(),
-          ],
-        ),
+        body: TabBarView(children: pages),
       ),
     );
   }
@@ -204,7 +232,9 @@ class _AddTab extends GetView<LeadSourceTypeController> {
 // LIST TAB
 // ─────────────────────────────────────────
 class _ListTab extends GetView<LeadSourceTypeController> {
-  const _ListTab();
+  // Edit button tabhi dikhega jab Add tab ka access ho
+  final bool canEdit;
+  const _ListTab({required this.canEdit});
 
   @override
   Widget build(BuildContext context) {
@@ -263,7 +293,8 @@ class _ListTab extends GetView<LeadSourceTypeController> {
                 padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
                 itemCount: list.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 10),
-                itemBuilder: (_, i) => _SourceTypeCard(item: list[i]),
+                itemBuilder: (_, i) =>
+                    _SourceTypeCard(item: list[i], canEdit: canEdit),
               );
             }),
           ),
@@ -278,7 +309,8 @@ class _ListTab extends GetView<LeadSourceTypeController> {
 // ─────────────────────────────────────────
 class _SourceTypeCard extends GetView<LeadSourceTypeController> {
   final LeadSourceType item;
-  const _SourceTypeCard({required this.item});
+  final bool canEdit;
+  const _SourceTypeCard({required this.item, required this.canEdit});
 
   @override
   Widget build(BuildContext context) {
@@ -343,23 +375,27 @@ class _SourceTypeCard extends GetView<LeadSourceTypeController> {
               ),
             );
           }),
-          const SizedBox(width: 8),
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: Colors.orange,
-              borderRadius: BorderRadius.circular(4),
+          if (canEdit) ...[
+            const SizedBox(width: 8),
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: Colors.orange,
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: IconButton(
+                padding: EdgeInsets.zero,
+                icon: const Icon(Icons.edit, color: Colors.white, size: 18),
+                onPressed: () {
+                  controller.loadForEdit(item);
+                  // Add tab last me hai (View pehle, Add baad me)
+                  final tc = DefaultTabController.of(context);
+                  tc.animateTo(tc.length - 1);
+                },
+              ),
             ),
-            child: IconButton(
-              padding: EdgeInsets.zero,
-              icon: const Icon(Icons.edit, color: Colors.white, size: 18),
-              onPressed: () {
-                controller.loadForEdit(item);
-                DefaultTabController.of(context).animateTo(0);
-              },
-            ),
-          ),
+          ],
         ],
       ),
     );

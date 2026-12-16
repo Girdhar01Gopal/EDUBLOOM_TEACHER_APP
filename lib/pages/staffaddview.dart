@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../controller/addstaffcontroller.dart';
+import '../controller/home_page_controller.dart';
 import '../models/staff_details_model15.dart';
 import '../utils/app_snackbar.dart';
 import 'staff_id_card_screen.dart';
@@ -16,41 +17,67 @@ class Staffaddview extends GetView<Addstaffcontroller> {
 
   @override
   Widget build(BuildContext context) {
-    final Addstaffcontroller controller = Get.put(Addstaffcontroller());
+    Get.put(Addstaffcontroller());
+
+    final accessible = accessibleChildNames('Staff');
+    final bool showView = accessible.contains('ViewStaff');
+    final bool showAdd = accessible.contains('AddStaff');
+
+    final List<Tab> tabs = [];
+    final List<Widget> tabViews = [];
+
+    if (showView) {
+      tabs.add(const Tab(icon: Icon(Icons.view_list, color: Colors.white), text: "View Staff"));
+      tabViews.add(const ViewTeacherTab());
+    }
+    if (showAdd) {
+      tabs.add(const Tab(icon: Icon(Icons.person_add, color: Colors.white), text: "Add Staff"));
+      tabViews.add(const AddTeacherTab());
+    }
+
+    if (tabs.isEmpty) {
+      return Scaffold(
+        backgroundColor: const Color(0xFFF4F6F9),
+        appBar: _appBar(),
+        body: const Center(
+          child: Text('You do not have access to this module.'),
+        ),
+      );
+    }
 
     return DefaultTabController(
-      length: 2,
+      length: tabs.length,
       child: Scaffold(
         backgroundColor: const Color(0xFFF4F6F9),
-        appBar: AppBar(
-          backgroundColor: kAxisMaroon,
-          foregroundColor: Colors.white,
-          title: const Text(
-            'Staff Management',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
-          ),
-          centerTitle: true,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back, color: Colors.white),
-            onPressed: () => Get.back(),
-          ),
-          bottom: const TabBar(
+        appBar: _appBar(
+          bottom: tabs.length > 1
+              ? TabBar(
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white,
             indicatorColor: Colors.white,
-            tabs: [
-              Tab(icon: Icon(Icons.person_add, color: Colors.white), text: "Add Staff"),
-              Tab(icon: Icon(Icons.view_list, color: Colors.white), text: "View Staff"),
-            ],
-          ),
+            tabs: tabs,
+          )
+              : null,
         ),
-        body: const TabBarView(
-          children: [
-            AddTeacherTab(),
-            ViewTeacherTab(),
-          ],
-        ),
+        body: TabBarView(children: tabViews),
       ),
+    );
+  }
+
+  AppBar _appBar({PreferredSizeWidget? bottom}) {
+    return AppBar(
+      backgroundColor: kAxisMaroon,
+      foregroundColor: Colors.white,
+      title: const Text(
+        'Staff Management',
+        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+      ),
+      centerTitle: true,
+      leading: IconButton(
+        icon: const Icon(Icons.arrow_back, color: Colors.white),
+        onPressed: () => Get.back(),
+      ),
+      bottom: bottom,
     );
   }
 }

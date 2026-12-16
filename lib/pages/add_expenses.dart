@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import '../controller/add_expenses_controller.dart';
+import '../controller/home_page_controller.dart';
 import '../models/expenses_add_category_model.dart';
 import '../models/paymentmodel.dart';
 
@@ -10,360 +11,417 @@ class AddExpenseScreen extends GetView<AddExpenseController> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xfff3f3f3),
-      appBar: AppBar(
-        title: const Text(
-          'Add Expenses',
-          style: TextStyle(color: Colors.white),
+    final accessible = accessibleChildNames('Expenses');
+    final bool showView = accessible.contains('ViewExpenses');
+    final bool showAdd = accessible.contains('AddExpenses');
+
+    final List<Tab> tabs = [];
+    final List<Widget> tabViews = [];
+
+    if (showView) {
+      tabs.add(const Tab(icon: Icon(Icons.view_list), text: 'View'));
+      tabViews.add(_buildViewTab());
+    }
+    if (showAdd) {
+      tabs.add(const Tab(icon: Icon(Icons.add), text: 'Add'));
+      tabViews.add(_buildAddTab(context));
+    }
+
+    if (tabs.isEmpty) {
+      return Scaffold(
+        backgroundColor: const Color(0xfff3f3f3),
+        appBar: _appBar(),
+        body: const Center(
+          child: Text('You do not have access to this module.'),
         ),
-        backgroundColor: const Color(0xFF97144D),
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => Get.back(),
+      );
+    }
+
+    return DefaultTabController(
+      length: tabs.length,
+      child: Scaffold(
+        backgroundColor: const Color(0xfff3f3f3),
+        appBar: _appBar(
+          bottom: tabs.length > 1
+              ? TabBar(
+            labelColor: Colors.white,
+            unselectedLabelColor: Colors.white70,
+            indicatorColor: Colors.white,
+            tabs: tabs,
+          )
+              : null,
         ),
+        body: SafeArea(child: TabBarView(children: tabViews)),
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    );
+  }
+
+  AppBar _appBar({PreferredSizeWidget? bottom}) {
+    return AppBar(
+      title: const Text(
+        'Add Expenses',
+        style: TextStyle(color: Colors.white),
+      ),
+      backgroundColor: const Color(0xFF97144D),
+      centerTitle: true,
+      leading: IconButton(
+        icon: const Icon(Icons.arrow_back, color: Colors.white),
+        onPressed: () => Get.back(),
+      ),
+      bottom: bottom,
+    );
+  }
+
+  // ── Add Tab ────────────────────────────────────────────────────────────────
+  Widget _buildAddTab(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // ── Breadcrumb ─────────────────────────────────────────────────
+          Row(
             children: [
-              // ── Breadcrumb ─────────────────────────────────────────────────
-              Row(
-                children: [
-
-
-                  Text(
-                    'Add Expenses',
-                    style: TextStyle(
-                      color: Colors.orange.shade700,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-
-              // ── Form Card ──────────────────────────────────────────────────
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.grey.shade200),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Row 1 — Category + Payment Mode
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // ── Category ───────────────────────────────────────
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _requiredLabel('Category'),
-                              const SizedBox(height: 6),
-                              Obx(() {
-                                if (controller.isLoadingCategories.value) {
-                                  return _loadingField();
-                                }
-                                return DropdownButtonFormField<int>(
-                                  value: controller.selectedCategoryId.value,
-                                  isExpanded: true,
-                                  decoration:
-                                  _dropdownDecoration('Select Category'),
-                                  items: controller.categoryItems
-                                      .map((AddCategory item) {
-                                    return DropdownMenuItem<int>(
-                                      value: item.addEcategoryId,
-                                      child: Text(
-                                        item.category,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    );
-                                  }).toList(),
-                                  onChanged: (int? value) {
-                                    if (value != null) {
-                                      controller.selectedCategoryId.value =
-                                          value;
-                                      final selected = controller.categoryItems
-                                          .firstWhere(
-                                              (c) => c.addEcategoryId == value);
-                                      controller.selectedCategoryName.value =
-                                          selected.category;
-                                    }
-                                  },
-                                );
-                              }),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-
-                        // ── Payment Mode ───────────────────────────────────
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _requiredLabel('Payment Name'),
-                              const SizedBox(height: 6),
-                              Obx(() {
-                                if (controller.isLoadingPaymentModes.value) {
-                                  return _loadingField();
-                                }
-                                return DropdownButtonFormField<int>(
-                                  value:
-                                  controller.selectedPaymentModeId.value,
-                                  isExpanded: true,
-                                  decoration: _dropdownDecoration(
-                                      'Select Payment Mode'),
-                                  items: controller.paymentModeItems
-                                      .map((PaymentData item) {
-                                    return DropdownMenuItem<int>(
-                                      value: item.paymentModeId,
-                                      child: Text(
-                                        item.paymentMode ?? '',
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    );
-                                  }).toList(),
-                                  onChanged: (int? value) {
-                                    if (value != null) {
-                                      controller.selectedPaymentModeId.value =
-                                          value;
-                                      final selected = controller
-                                          .paymentModeItems
-                                          .firstWhere(
-                                              (p) => p.paymentModeId == value);
-                                      controller.selectedPaymentModeName
-                                          .value = selected.paymentMode ?? '';
-                                    }
-                                  },
-                                );
-                              }),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Row 2 — Date + Amount
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // ── Date ───────────────────────────────────────────
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _requiredLabel('Select Date'),
-                              const SizedBox(height: 6),
-                              GestureDetector(
-                                onTap: () => _selectDate(context),
-                                child: AbsorbPointer(
-                                  child: TextField(
-                                    controller: controller.dateController,
-                                    readOnly: true,
-                                    decoration:
-                                    _inputDecoration('DD-MM-YYYY'),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-
-                        // ── Amount ─────────────────────────────────────────
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _requiredLabel('Amount'),
-                              const SizedBox(height: 6),
-                              TextField(
-                                controller: controller.amountController,
-                                keyboardType:
-                                const TextInputType.numberWithOptions(
-                                    decimal: true),
-                                decoration: _inputDecoration('0.00'),
-                                onChanged: (value) {
-                                  // Amount ko integer mein convert karo
-                                  final int? amount = int.tryParse(value);
-                                  if (amount != null) {
-                                    // Agar valid integer ho, toh controller mein save karo
-                                    controller.amountController.text = amount.toString();
-                                  } else {
-                                    // Agar invalid ho, toh koi action na lo
-                                    controller.amountController.text = '0';
-                                  }
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-
-                    // ── Description ────────────────────────────────────────
-                    _requiredLabel('Description'),
-                    const SizedBox(height: 6),
-                    // Description field ko optional banaya
-                    TextField(
-                      controller: controller.descriptionController,
-                      decoration: _inputDecoration(''),
-                      maxLines: 2,
-                      minLines: 1,
-                    ),
-                    const SizedBox(height: 20),
-
-                    // ── Save Button ────────────────────────────────────────
-                    Obx(
-                          () => ElevatedButton(
-                        onPressed: controller.isPosting.value
-                            ? null
-                            : controller.addExpense,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.orange,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 32, vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                        ),
-                        child: controller.isPosting.value
-                            ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(
-                            color: Colors.white,
-                            strokeWidth: 2,
-                          ),
-                        )
-                            : const Text(
-                          'Save',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // ── Expenses List Card ─────────────────────────────────────────
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.grey.shade200),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Add Expenses List',
-                      style: TextStyle(
-                          fontSize: 17, fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 14),
-                    Obx(() {
-                      if (controller.isLoadingExpenses.value) {
-                        return const Center(
-                          child: Padding(
-                            padding: EdgeInsets.all(20),
-                            child: CircularProgressIndicator(),
-                          ),
-                        );
-                      }
-
-                      final list = controller.expensesList;
-
-                      if (list.isEmpty) {
-                        return const Padding(
-                          padding: EdgeInsets.all(20),
-                          child: Center(child: Text('No Expenses Found')),
-                        );
-                      }
-
-                      return SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: DataTable(
-                          headingRowColor: WidgetStateProperty.all(
-                              Colors.grey.shade100),
-                          columnSpacing: 20,
-                          dataRowMinHeight: 48,
-                          dataRowMaxHeight: 56,
-                          headingTextStyle: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: Colors.black87,
-                            fontSize: 13,
-                          ),
-                          columns: const [
-                            DataColumn(label: Text('S.no')),
-                            DataColumn(label: Text('Description')),
-                            DataColumn(label: Text('Category')),
-                            DataColumn(label: Text('Payment Mode')),
-                            DataColumn(label: Text('Amount')),
-                            DataColumn(label: Text('Date')),
-                            DataColumn(label: Text('Action')),
-                          ],
-                          rows: List.generate(list.length, (index) {
-                            final item = list[index];
-                            return DataRow(
-                              cells: [
-                                DataCell(Text('${index + 1}')),
-                                DataCell(Text(item.description)),
-                                DataCell(Text(item.addECategory)),
-                                DataCell(Text(item.paymentName)),
-                                DataCell(Text(
-                                    '₹${item.amount.toStringAsFixed(2)}')),
-                                DataCell(Text(_formatDate(item.selectDate))),
-                                DataCell(
-                                  item.action == '1'
-                                      ? Container(
-                                    width: 32,
-                                    height: 32,
-                                    decoration: BoxDecoration(
-                                      color: Colors.green,
-                                      borderRadius:
-                                      BorderRadius.circular(4),
-                                    ),
-                                    child: const Icon(
-                                      Icons.check,
-                                      color: Colors.white,
-                                      size: 20,
-                                    ),
-                                  )
-                                      : const SizedBox.shrink(),
-                                ),
-                              ],
-                            );
-                          }),
-                        ),
-                      );
-                    }),
-                  ],
+              Text(
+                'Add Expenses',
+                style: TextStyle(
+                  color: Colors.orange.shade700,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
           ),
+          const SizedBox(height: 16),
+
+          // ── Form Card ──────────────────────────────────────────────────
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.grey.shade200),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Row 1 — Category + Payment Mode
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // ── Category ───────────────────────────────────────
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _requiredLabel('Category'),
+                          const SizedBox(height: 6),
+                          Obx(() {
+                            if (controller.isLoadingCategories.value) {
+                              return _loadingField();
+                            }
+                            return DropdownButtonFormField<int>(
+                              value: controller.selectedCategoryId.value,
+                              isExpanded: true,
+                              decoration:
+                              _dropdownDecoration('Select Category'),
+                              items: controller.categoryItems
+                                  .map((AddCategory item) {
+                                return DropdownMenuItem<int>(
+                                  value: item.addEcategoryId,
+                                  child: Text(
+                                    item.category,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                );
+                              }).toList(),
+                              onChanged: (int? value) {
+                                if (value != null) {
+                                  controller.selectedCategoryId.value = value;
+                                  final selected = controller.categoryItems
+                                      .firstWhere(
+                                          (c) => c.addEcategoryId == value);
+                                  controller.selectedCategoryName.value =
+                                      selected.category;
+                                }
+                              },
+                            );
+                          }),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+
+                    // ── Payment Mode ───────────────────────────────────
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _requiredLabel('Payment Name'),
+                          const SizedBox(height: 6),
+                          Obx(() {
+                            if (controller.isLoadingPaymentModes.value) {
+                              return _loadingField();
+                            }
+                            return DropdownButtonFormField<int>(
+                              value: controller.selectedPaymentModeId.value,
+                              isExpanded: true,
+                              decoration:
+                              _dropdownDecoration('Select Payment Mode'),
+                              items: controller.paymentModeItems
+                                  .map((PaymentData item) {
+                                return DropdownMenuItem<int>(
+                                  value: item.paymentModeId,
+                                  child: Text(
+                                    item.paymentMode ?? '',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                );
+                              }).toList(),
+                              onChanged: (int? value) {
+                                if (value != null) {
+                                  controller.selectedPaymentModeId.value =
+                                      value;
+                                  final selected = controller.paymentModeItems
+                                      .firstWhere(
+                                          (p) => p.paymentModeId == value);
+                                  controller.selectedPaymentModeName.value =
+                                      selected.paymentMode ?? '';
+                                }
+                              },
+                            );
+                          }),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // Row 2 — Date + Amount
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // ── Date ───────────────────────────────────────────
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _requiredLabel('Select Date'),
+                          const SizedBox(height: 6),
+                          GestureDetector(
+                            onTap: () => _selectDate(context),
+                            child: AbsorbPointer(
+                              child: TextField(
+                                controller: controller.dateController,
+                                readOnly: true,
+                                decoration: _inputDecoration('DD-MM-YYYY'),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+
+                    // ── Amount ─────────────────────────────────────────
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _requiredLabel('Amount'),
+                          const SizedBox(height: 6),
+                          TextField(
+                            controller: controller.amountController,
+                            keyboardType:
+                            const TextInputType.numberWithOptions(
+                                decimal: true),
+                            decoration: _inputDecoration('0.00'),
+                            onChanged: (value) {
+                              // Amount ko integer mein convert karo
+                              final int? amount = int.tryParse(value);
+                              if (amount != null) {
+                                // Agar valid integer ho, toh controller mein save karo
+                                controller.amountController.text = amount.toString();
+                              } else {
+                                // Agar invalid ho, toh koi action na lo
+                                controller.amountController.text = '0';
+                              }
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // ── Description ────────────────────────────────────────
+                _requiredLabel('Description'),
+                const SizedBox(height: 6),
+                // Description field ko optional banaya
+                TextField(
+                  controller: controller.descriptionController,
+                  decoration: _inputDecoration(''),
+                  maxLines: 2,
+                  minLines: 1,
+                ),
+                const SizedBox(height: 20),
+
+                // ── Save Button ────────────────────────────────────────
+                Obx(
+                      () => ElevatedButton(
+                    onPressed: controller.isPosting.value
+                        ? null
+                        : controller.addExpense,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.orange,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 32, vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
+                    child: controller.isPosting.value
+                        ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
+                    )
+                        : const Text(
+                      'Save',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── View Tab (pull to refresh) ─────────────────────────────────────────────
+  Widget _buildViewTab() {
+    return RefreshIndicator(
+      color: const Color(0xFF97144D),
+      onRefresh: controller.fetchExpenses,
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: _expensesListCard(),
+            ),
+          ),
         ),
+      ),
+    );
+  }
+
+  Widget _expensesListCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Add Expenses List',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 14),
+          Obx(() {
+            if (controller.isLoadingExpenses.value) {
+              return const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(20),
+                  child: CircularProgressIndicator(),
+                ),
+              );
+            }
+
+            final list = controller.expensesList;
+
+            if (list.isEmpty) {
+              return const Padding(
+                padding: EdgeInsets.all(20),
+                child: Center(child: Text('No Expenses Found')),
+              );
+            }
+
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: DataTable(
+                headingRowColor: WidgetStateProperty.all(Colors.grey.shade100),
+                columnSpacing: 20,
+                dataRowMinHeight: 48,
+                dataRowMaxHeight: 56,
+                headingTextStyle: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: Colors.black87,
+                  fontSize: 13,
+                ),
+                columns: const [
+                  DataColumn(label: Text('S.no')),
+                  DataColumn(label: Text('Description')),
+                  DataColumn(label: Text('Category')),
+                  DataColumn(label: Text('Payment Mode')),
+                  DataColumn(label: Text('Amount')),
+                  DataColumn(label: Text('Date')),
+                  DataColumn(label: Text('Action')),
+                ],
+                rows: List.generate(list.length, (index) {
+                  final item = list[index];
+                  return DataRow(
+                    cells: [
+                      DataCell(Text('${index + 1}')),
+                      DataCell(Text(item.description)),
+                      DataCell(Text(item.addECategory)),
+                      DataCell(Text(item.paymentName)),
+                      DataCell(Text('₹${item.amount.toStringAsFixed(2)}')),
+                      DataCell(Text(_formatDate(item.selectDate))),
+                      DataCell(
+                        item.action == '1'
+                            ? Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: Colors.green,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: const Icon(
+                            Icons.check,
+                            color: Colors.white,
+                            size: 20,
+                          ),
+                        )
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  );
+                }),
+              ),
+            );
+          }),
+        ],
       ),
     );
   }

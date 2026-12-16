@@ -89,15 +89,15 @@ class ProductQuantityScreen extends StatelessWidget {
             unselectedLabelColor: Colors.white70,
             indicatorColor: Colors.white,
             tabs: [
-              Tab(icon: Icon(Icons.add), text: "Add"),
               Tab(icon: Icon(Icons.view_list), text: "View"),
+              Tab(icon: Icon(Icons.add), text: "Add"),
             ],
           ),
         ),
         body: const TabBarView(
           children: [
-            _AddProductQuantityTab(),
             _ViewProductQuantityTab(),
+            _AddProductQuantityTab(),
           ],
         ),
       ),

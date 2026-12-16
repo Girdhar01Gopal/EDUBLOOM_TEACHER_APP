@@ -26,9 +26,14 @@ class _DescriptorsMasterScreenState extends State<DescriptorsMasterScreen>
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
 
+    // View ab pehla tab hai, screen khulte hi list refresh
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) controller.refreshList();
+    });
+
     // ✅ Auto-refresh when View tab opened
     _tabController.addListener(() {
-      if (!_tabController.indexIsChanging && _tabController.index == 1) {
+      if (!_tabController.indexIsChanging && _tabController.index == 0) {
         controller.refreshList();
       }
     });
@@ -58,16 +63,16 @@ class _DescriptorsMasterScreenState extends State<DescriptorsMasterScreen>
           unselectedLabelColor: Colors.white70,
           indicatorColor: Colors.white,
           tabs: const [
-            Tab(icon: Icon(Icons.add), text: "Add"),
             Tab(icon: Icon(Icons.view_list), text: "View"),
+            Tab(icon: Icon(Icons.add), text: "Add"),
           ],
         ),
       ),
       body: TabBarView(
         controller: _tabController,
         children: const [
-          _AddDescriptorsTab(),
           _DescriptorsListTab(),
+          _AddDescriptorsTab(),
         ],
       ),
     );

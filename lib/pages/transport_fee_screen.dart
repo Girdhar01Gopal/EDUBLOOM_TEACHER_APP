@@ -9,8 +9,15 @@ import '../models/activitystudentmodel.dart' hide Data;
 import '../models/feedurationmodel.dart';
 import '../models/routeno.dart';
 import '../models/route_model_points.dart';
+import '../controller/home_page_controller.dart'; // ✅ accessibleChildNames
 import '../controller/transport_fee_controller.dart';
 import '../utils/app_snackbar.dart';
+
+// ✅ Access names (Master module ke children me match honge)
+// NOTE: Backend me jo activityName ho wahi yahan daalna.
+const String kTransportFeeActivity = 'TransportFees';
+const String kViewTransportFeeActivity = 'ViewTransportFee';
+const String kAddTransportFeeActivity = 'AddTransportFee';
 
 class TransportFeeScreen extends GetView<TransportFeeController> {
   const TransportFeeScreen({super.key});
@@ -19,8 +26,52 @@ class TransportFeeScreen extends GetView<TransportFeeController> {
   Widget build(BuildContext context) {
     final teal = const Color(0xFF97144D);
 
+    // ✅ Access check
+    final accessible = accessibleChildNames('Master');
+    final bool hasSpecific = accessible.contains(kViewTransportFeeActivity) ||
+        accessible.contains(kAddTransportFeeActivity);
+    final bool hasGeneral = accessible.contains(kTransportFeeActivity);
+
+    // Agar specific names nahi aaye lekin "TransportFees" ka access hai -> dono dikhao
+    final bool canView = hasSpecific
+        ? accessible.contains(kViewTransportFeeActivity)
+        : hasGeneral;
+    final bool canAdd = hasSpecific
+        ? accessible.contains(kAddTransportFeeActivity)
+        : hasGeneral;
+
+    // ✅ Order: View pehle, Add baad me
+    final List<Tab> tabs = [];
+    final List<Widget> views = [];
+
+    if (canView) {
+      tabs.add(const Tab(icon: Icon(Icons.view_list), text: 'View'));
+      views.add(const _ViewTab());
+    }
+    if (canAdd) {
+      tabs.add(const Tab(icon: Icon(Icons.add), text: 'Add'));
+      views.add(const _AddTab());
+    }
+
+    // ✅ Koi access nahi
+    if (tabs.isEmpty) {
+      return Scaffold(
+        backgroundColor: Colors.grey[100],
+        appBar: AppBar(
+          title: const Text(
+            'Transport Fee',
+            style: TextStyle(color: Colors.white),
+          ),
+          centerTitle: true,
+          backgroundColor: teal,
+          iconTheme: const IconThemeData(color: Colors.white),
+        ),
+        body: const Center(child: Text('🚫 You do not have access')),
+      );
+    }
+
     return DefaultTabController(
-      length: 2,
+      length: tabs.length,
       child: Scaffold(
         backgroundColor: Colors.grey[100],
         appBar: AppBar(
@@ -31,21 +82,17 @@ class TransportFeeScreen extends GetView<TransportFeeController> {
           centerTitle: true,
           backgroundColor: teal,
           iconTheme: const IconThemeData(color: Colors.white),
-          bottom: const TabBar(
+          bottom: TabBar(
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white70,
-            tabs: [
-              Tab(icon: Icon(Icons.add), text: 'Add'),
-              Tab(icon: Icon(Icons.view_list), text: 'View'),
-            ],
+            tabs: tabs,
           ),
         ),
-        body: const _TabRefresher(
+        body: _TabRefresher(
+          // ✅ View tab hamesha index 0 par hota hai (agar access hai)
+          viewIndex: canView ? 0 : null,
           child: TabBarView(
-            children: [
-              _AddTab(),
-              _ViewTab(),
-            ],
+            children: views,
           ),
         ),
       ),
@@ -54,11 +101,12 @@ class TransportFeeScreen extends GetView<TransportFeeController> {
 }
 
 // ══════════════════════════════════════════════════════════════
-// View tab (index 1) khulte hi list apne aap reload karta hai
+// View tab khulte hi list apne aap reload karta hai
 // ══════════════════════════════════════════════════════════════
 class _TabRefresher extends StatefulWidget {
   final Widget child;
-  const _TabRefresher({required this.child});
+  final int? viewIndex; // ✅ View tab ka index (null = View tab nahi hai)
+  const _TabRefresher({required this.child, this.viewIndex});
 
   @override
   State<_TabRefresher> createState() => _TabRefresherState();
@@ -70,7 +118,7 @@ class _TabRefresherState extends State<_TabRefresher> {
   void _listener() {
     final tc = _tc;
     if (tc == null || tc.indexIsChanging) return;
-    if (tc.index == 1) {
+    if (widget.viewIndex != null && tc.index == widget.viewIndex) {
       final c = Get.find<TransportFeeController>();
       if (!c.isListLoading.value) c.refreshList();
     }

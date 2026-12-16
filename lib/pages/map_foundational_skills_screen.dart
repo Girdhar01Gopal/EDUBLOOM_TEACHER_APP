@@ -8,38 +8,78 @@ import '../models/class_list_model.dart';
 import '../models/classmodel.dart';
 import '../models/foundational_skills_model.dart';
 
-class MapFoundationalSkillsScreen
-    extends GetView<MapFoundationalSkillsController> {
+const Color _kMaroon = Color(0xFF97144D);
+
+class MapFoundationalSkillsScreen extends StatefulWidget {
   const MapFoundationalSkillsScreen({super.key});
 
   @override
+  State<MapFoundationalSkillsScreen> createState() =>
+      _MapFoundationalSkillsScreenState();
+}
+
+class _MapFoundationalSkillsScreenState
+    extends State<MapFoundationalSkillsScreen>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabController;
+  final MapFoundationalSkillsController controller =
+  Get.find<MapFoundationalSkillsController>();
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+
+    // Screen khulte hi View list refresh
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) controller.refreshViewList();
+    });
+
+    // View tab par wapas aate hi refresh
+    _tabController.addListener(() {
+      if (!_tabController.indexIsChanging && _tabController.index == 0) {
+        controller.refreshViewList();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 2,
-      child: Scaffold(
-        backgroundColor: Colors.grey[100],
-        appBar: AppBar(
-          title: const Text(
-            "Map Foundational Skills",
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
-          ),
-          centerTitle: true,
-          backgroundColor: const Color(0xFF97144D),
-          iconTheme: const IconThemeData(color: Colors.white),
-          bottom: const TabBar(
-            labelColor: Colors.white,
-            unselectedLabelColor: Colors.white70,
-            indicatorColor: Colors.white,
-            tabs: [
-              Tab(icon: Icon(Icons.add), text: "Add"),
-              Tab(icon: Icon(Icons.view_list), text: "View"),
-            ],
-          ),
+    return Scaffold(
+      backgroundColor: Colors.grey[100],
+      appBar: AppBar(
+        title: const Text(
+          "Map Foundational Skills",
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
         ),
-        body: const TabBarView(
-          children: [
-            _AddTab(),
+        centerTitle: true,
+        backgroundColor: _kMaroon,
+        iconTheme: const IconThemeData(color: Colors.white),
+        bottom: TabBar(
+          controller: _tabController,
+          labelColor: Colors.white,
+          unselectedLabelColor: Colors.white70,
+          indicatorColor: Colors.white,
+          tabs: const [
+            Tab(icon: Icon(Icons.view_list), text: "View"),
+            Tab(icon: Icon(Icons.add), text: "Add"),
+          ],
+        ),
+      ),
+      // neeche ke system buttons se content bachane ke liye
+      body: SafeArea(
+        top: false,
+        child: TabBarView(
+          controller: _tabController,
+          children: const [
             _ViewTab(),
+            _AddTab(),
           ],
         ),
       ),
@@ -59,8 +99,8 @@ class _AddTab extends GetView<MapFoundationalSkillsController> {
     enabledBorder: OutlineInputBorder(
       borderSide: BorderSide(color: Colors.grey.shade300),
     ),
-    focusedBorder: OutlineInputBorder(
-      borderSide: const BorderSide(color: Color(0xFF97144D)),
+    focusedBorder: const OutlineInputBorder(
+      borderSide: BorderSide(color: _kMaroon),
     ),
     isDense: true,
     filled: true,
@@ -115,19 +155,22 @@ class _AddTab extends GetView<MapFoundationalSkillsController> {
                     children: [
                       Expanded(child: _classDropdown()),
                       SizedBox(width: 12.w),
-                      Expanded(child: _sectionDropdown()), // ✅ NEW
+                      Expanded(child: _sectionDropdown()),
                     ],
                   ),
                   SizedBox(height: 14.h),
 
-                  // ── Row 2: Foundational Skill (full width) ──
+                  // ── Row 2: Foundational Skill ──
                   _skillsDropdown(),
                   SizedBox(height: 14.h),
 
-                  // ── Row 3: Level (half width) ──
+                  // ── Row 3: Level ──
                   SizedBox(
                     width: 250.w,
-                    child: _levelField(),
+                    child: TextFormField(
+                      controller: controller.levelController,
+                      decoration: _dec("Level"),
+                    ),
                   ),
                   SizedBox(height: 18.h),
 
@@ -140,9 +183,7 @@ class _AddTab extends GetView<MapFoundationalSkillsController> {
                           ? null
                           : controller.saveMapFoundationalSkill,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: controller.isSaving.value
-                            ? Colors.grey
-                            : Colors.orange.shade700,
+                        backgroundColor: Colors.orange.shade700,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8.r),
                         ),
@@ -151,8 +192,8 @@ class _AddTab extends GetView<MapFoundationalSkillsController> {
                           ? const SizedBox(
                         height: 20,
                         width: 20,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white),
+                        child:
+                        CircularProgressIndicator(strokeWidth: 2),
                       )
                           : const Text(
                         "Save",
@@ -182,15 +223,15 @@ class _AddTab extends GetView<MapFoundationalSkillsController> {
 
   // ── Class Dropdown ──
   Widget _classDropdown() {
-    return Obx(() => DropdownButtonFormField<ClassData>(   // 🔄
+    return Obx(() => DropdownButtonFormField<ClassData>(
       value: controller.selectedClass.value,
       isExpanded: true,
       menuMaxHeight: 300,
       hint: _ellipsis("Select Class"),
       items: controller.classList
-          .map((c) => DropdownMenuItem<ClassData>(   // 🔄
+          .map((c) => DropdownMenuItem<ClassData>(
         value: c,
-        child: _ellipsis(c.className),   // 🔄 ?? "" hataya, non-nullable hai
+        child: _ellipsis(c.className),
       ))
           .toList(),
       onChanged: (v) => controller.selectedClass.value = v,
@@ -198,7 +239,7 @@ class _AddTab extends GetView<MapFoundationalSkillsController> {
     ));
   }
 
-  // ── ✅ Section Dropdown ──
+  // ── Section Dropdown ──
   Widget _sectionDropdown() {
     return Obx(() => DropdownButtonFormField<dynamic>(
       value: controller.selectedSection.value,
@@ -212,11 +253,11 @@ class _AddTab extends GetView<MapFoundationalSkillsController> {
         child: _ellipsis((s.section ?? "").toString()),
       ))
           .toList(),
-      onChanged: (value) => controller.selectedSection.value = value,
+      onChanged: (v) => controller.selectedSection.value = v,
     ));
   }
 
-  // ── ✅ Foundational Skills Dropdown (from API) ──
+  // ── Foundational Skills Dropdown ──
   Widget _skillsDropdown() {
     return Obx(() => DropdownButtonFormField<FoundationalSkillItem>(
       value: controller.selectedSkill.value,
@@ -230,31 +271,41 @@ class _AddTab extends GetView<MapFoundationalSkillsController> {
         child: _ellipsis(item.foundationalSkills),
       ))
           .toList(),
-      onChanged: (value) => controller.selectedSkill.value = value,
+      onChanged: (v) => controller.selectedSkill.value = v,
     ));
-  }
-
-  // ── Level TextField ──
-  Widget _levelField() {
-    return TextFormField(
-      controller: controller.levelController,
-      decoration: _dec("Level"),
-    );
   }
 }
 
 // ============================================================
 // VIEW TAB
 // ============================================================
-class _ViewTab extends GetView<MapFoundationalSkillsController> {
+class _ViewTab extends StatefulWidget {
   const _ViewTab();
 
   @override
-  Widget build(BuildContext context) {
-    final DateFormat df = DateFormat("dd-MMM-yyyy");
+  State<_ViewTab> createState() => _ViewTabState();
+}
 
-    return Obx(
-          () => Padding(
+class _ViewTabState extends State<_ViewTab> {
+  final MapFoundationalSkillsController controller =
+  Get.find<MapFoundationalSkillsController>();
+  final ScrollController verticalCtrl = ScrollController();
+  final ScrollController horizontalCtrl = ScrollController();
+  final DateFormat df = DateFormat("dd-MMM-yyyy");
+
+  @override
+  void dispose() {
+    verticalCtrl.dispose();
+    horizontalCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      final list = controller.mapFoundationalSkillList;
+
+      return Padding(
         padding: EdgeInsets.all(16.w),
         child: Container(
           width: double.infinity,
@@ -276,13 +327,15 @@ class _ViewTab extends GetView<MapFoundationalSkillsController> {
               // ── Header ──
               Row(
                 children: [
-                  Text(
-                    "Map Foundational Skills List",
-                    style: TextStyle(
-                        fontSize: 16.sp, fontWeight: FontWeight.w800),
+                  Expanded(
+                    child: Text(
+                      "Map Foundational Skills List",
+                      style: TextStyle(
+                          fontSize: 16.sp, fontWeight: FontWeight.w800),
+                    ),
                   ),
-                  const Spacer(),
                   IconButton(
+                    tooltip: "Refresh",
                     onPressed: controller.isListLoading.value
                         ? null
                         : controller.refreshViewList,
@@ -300,88 +353,74 @@ class _ViewTab extends GetView<MapFoundationalSkillsController> {
 
               // ── Table ──
               Expanded(
-                child: controller.isListLoading.value
+                // Full loader sirf tab jab list khali ho
+                child: controller.isListLoading.value && list.isEmpty
                     ? const Center(child: CircularProgressIndicator())
-                    : controller.mapFoundationalSkillList.isEmpty
-                    ? RefreshIndicator(
-                  onRefresh: controller.refreshViewList,
-                  child: ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    children: [
-                      Divider(color: Colors.grey.shade300),
-                      SizedBox(height: 14.h),
-                      Center(
-                        child: Text(
-                          "No data found.",
-                          style: TextStyle(
-                              fontSize: 14.sp,
-                              color: Colors.grey.shade700),
-                        ),
-                      ),
-                    ],
-                  ),
-                )
                     : RefreshIndicator(
                   onRefresh: controller.refreshViewList,
-                  child: Scrollbar(
-                    thumbVisibility: true,
-                    child: SingleChildScrollView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      scrollDirection: Axis.vertical,
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: DataTable(
-                          headingRowColor:
-                          WidgetStateProperty.all(
-                              Colors.grey.shade100),
-                          border: TableBorder.all(
-                            color: Colors.grey.shade200,
-                            width: 1,
-                          ),
-                          columnSpacing: 24,
-                          columns: const [
-                            DataColumn(label: Text("S.no")),
-                            DataColumn(label: Text("Class")),
-                            DataColumn(label: Text("Section")), // ✅
-                            DataColumn(label: Text("Foundational Skill")),
-                            DataColumn(label: Text("Level")),
-                            DataColumn(label: Text("Create Date")),
-                            DataColumn(label: Text("Create By")),
-                          ],
-                          rows: List.generate(
-                            controller
-                                .mapFoundationalSkillList.length,
-                                (index) {
-                              final item = controller
-                                  .mapFoundationalSkillList[index];
-
-                              return DataRow(cells: [
-                                DataCell(Text("${index + 1}")),
-                                DataCell(
-                                    Text(item.className ?? "")),
-                                // ✅ Section column
-                                DataCell(
-                                    Text(item.section ?? "-")),
-                                DataCell(Text(
-                                    item.foundationalSkills ?? "")),
-                                DataCell(Text(item.level ?? "")),
-                                DataCell(Text(
-                                  item.createDate == null
-                                      ? ""
-                                      : df.format(item.createDate!),
-                                )),
-                                DataCell(
-                                    Text(item.createBy ?? "")),
-                              ]);
-                            },
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                  child: list.isEmpty
+                      ? ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: const [
+                      SizedBox(height: 180),
+                      Center(child: Text("No data found.")),
+                    ],
+                  )
+                      : _table(),
                 ),
               ),
             ],
+          ),
+        ),
+      );
+    });
+  }
+
+  Widget _table() {
+    final list = controller.mapFoundationalSkillList;
+
+    return Scrollbar(
+      controller: verticalCtrl,
+      thumbVisibility: true,
+      child: SingleChildScrollView(
+        controller: verticalCtrl,
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: SingleChildScrollView(
+          controller: horizontalCtrl,
+          scrollDirection: Axis.horizontal,
+          child: DataTable(
+            headingRowColor: WidgetStateProperty.all(Colors.grey.shade100),
+            border: TableBorder.all(
+              color: Colors.grey.shade200,
+              width: 1,
+            ),
+            columnSpacing: 24,
+            columns: const [
+              DataColumn(label: Text("S.no")),
+              DataColumn(label: Text("Class")),
+              DataColumn(label: Text("Section")),
+              DataColumn(label: Text("Foundational Skill")),
+              DataColumn(label: Text("Level")),
+              DataColumn(label: Text("Create Date")),
+              DataColumn(label: Text("Create By")),
+            ],
+            rows: List.generate(list.length, (index) {
+              final item = list[index];
+
+              return DataRow(cells: [
+                DataCell(Text("${index + 1}")),
+                DataCell(Text(item.className ?? "")),
+                DataCell(Text(item.section ?? "-")),
+                DataCell(Text(item.foundationalSkills ?? "")),
+                DataCell(Text(item.level ?? "")),
+                DataCell(Text(
+                  item.createDate == null
+                      ? ""
+                      : df.format(item.createDate!),
+                )),
+                DataCell(Text(item.createBy ?? "")),
+              ]);
+            }),
           ),
         ),
       ),

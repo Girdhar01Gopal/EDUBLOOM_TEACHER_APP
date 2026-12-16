@@ -10,6 +10,7 @@ import '../infrastructures/routes/page_constants.dart';
 import '../infrastructures/utils/local_storage/local_storage.dart';
 import '../infrastructures/utils/local_storage/pref_const.dart';
 import '../models/login_model.dart';
+import '../pages/student_import_screen.dart';
 import '../repo/repo.dart';
 import '../utils/app_snackbar.dart';
 import '../view_model/login_view_model.dart';
@@ -44,6 +45,9 @@ const List<_TileSpec> _tileSpecs = [
       Color(0xFFE0F7FA), RouteName.viewdaycareattendance, ['ViewDaycareAttendance']),
   _TileSpec("Monthly Daycare Attendance Student-wise", Icons.assignment_turned_in_rounded, Color(0xFF1E88E5),
       Color(0xFFE3F2FD), RouteName.attendancedetailsdaycareview, ['DaycareAttendanceDetail']),
+  _TileSpec("Import / Export Students", Icons.import_export_rounded, Color(0xFF6D4C41),
+      Color(0xFFEFEBE9), RouteName.students_import_screen,
+      ['StudentsImport', 'StudentExport']),
 ];
 
 class Addstudentcontrollermaster extends GetxController {

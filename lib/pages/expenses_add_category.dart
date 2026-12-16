@@ -27,15 +27,15 @@ class ExpensesCategoryScreen extends GetView<ExpensesCategoryController> {
             unselectedLabelColor: Colors.white70,
             indicatorColor: Colors.white,
             tabs: [
-              Tab(text: "Add"),
               Tab(text: "View"),
+              Tab(text: "Add"),
             ],
           ),
         ),
         body: const TabBarView(
           children: [
-            _AddTab(),
             _ViewTab(),
+            _AddTab(),
           ],
         ),
       ),

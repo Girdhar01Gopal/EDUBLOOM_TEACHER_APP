@@ -43,12 +43,12 @@ class EventScreen extends GetView<EventController> {
           bottom: const TabBar(
             tabs: [
               Tab(
-                icon: Icon(Icons.event, color: Colors.white),
-                text: "Add Event",
-              ),
-              Tab(
                 icon: Icon(Icons.view_list, color: Colors.white),
                 text: "View Event",
+              ),
+              Tab(
+                icon: Icon(Icons.event, color: Colors.white),
+                text: "Add Event",
               ),
             ],
             labelColor: Colors.white,
@@ -57,8 +57,8 @@ class EventScreen extends GetView<EventController> {
         ),
         body: const TabBarView(
           children: [
-            AddEventTab(),
             ViewEventTab(),
+            AddEventTab(),
           ],
         ),
       ),

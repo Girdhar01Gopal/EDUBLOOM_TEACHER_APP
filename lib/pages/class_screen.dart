@@ -3,16 +3,64 @@ import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../controller/class_controller.dart';
+import '../controller/home_page_controller.dart'; // ✅ accessibleChildNames
 import '../infrastructures/utils/utils.dart';
 import '../utils/app_snackbar.dart'; // ✅ AppSnackbar
+
+// ✅ Access names (Master module ke children me match honge)
+// NOTE: Backend me jo activityName ho wahi yahan daalna.
+const String kClassActivity = 'Class';
+const String kViewClassActivity = 'ViewClass';
+const String kAddClassActivity = 'AddClass';
 
 class ClassScreen extends GetView<ClassController> {
   const ClassScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    // ✅ Access check
+    final accessible = accessibleChildNames('Master');
+    final bool hasSpecific = accessible.contains(kViewClassActivity) ||
+        accessible.contains(kAddClassActivity);
+    final bool hasGeneral = accessible.contains(kClassActivity);
+
+    // Agar specific names nahi aaye lekin "Class" ka access hai -> dono dikhao
+    final bool canView = hasSpecific
+        ? accessible.contains(kViewClassActivity)
+        : hasGeneral;
+    final bool canAdd = hasSpecific
+        ? accessible.contains(kAddClassActivity)
+        : hasGeneral;
+
+    // ✅ Order: View Classes pehle, Add Class baad me
+    final List<Tab> tabs = [];
+    final List<Widget> views = [];
+
+    if (canView) {
+      tabs.add(const Tab(icon: Icon(Icons.list), text: "View Classes"));
+      views.add(const ViewClassTab());
+    }
+    if (canAdd) {
+      tabs.add(const Tab(icon: Icon(Icons.add), text: "Add Class"));
+      views.add(const AddClassTab());
+    }
+
+    // ✅ Koi access nahi
+    if (tabs.isEmpty) {
+      return Scaffold(
+        backgroundColor: Colors.grey[100],
+        appBar: AppBar(
+          backgroundColor: const Color(0xFF97144D),
+          iconTheme: const IconThemeData(color: Colors.white),
+          centerTitle: true,
+          title: const Text("🏫 Class Management", style: TextStyle(color: Colors.white)),
+        ),
+        body: const Center(child: Text('🚫 You do not have access')),
+      );
+    }
+
     return DefaultTabController(
-      length: 2,
+      length: tabs.length,
       child: Scaffold(
         backgroundColor: Colors.grey[100],
         appBar: AppBar(
@@ -20,17 +68,14 @@ class ClassScreen extends GetView<ClassController> {
           iconTheme: const IconThemeData(color: Colors.white),
           centerTitle: true,
           title: const Text("🏫 Class Management", style: TextStyle(color: Colors.white)),
-          bottom: const TabBar(
+          bottom: TabBar(
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white70,
-            tabs: [
-              Tab(icon: Icon(Icons.add), text: "Add Class"),
-              Tab(icon: Icon(Icons.list), text: "View Classes"),
-            ],
+            tabs: tabs,
           ),
         ),
-        body: const TabBarView(
-          children: [AddClassTab(), ViewClassTab()],
+        body: TabBarView(
+          children: views,
         ),
       ),
     );
