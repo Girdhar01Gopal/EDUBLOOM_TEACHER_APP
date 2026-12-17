@@ -104,6 +104,11 @@ class StudentController extends GetxController {
   static const String importApiPath = 'api/StudentApp/StudentImport';
   static const String exportApiPath = 'api/StudentApp/ExportClassStudentsExcel';
 
+  // 🆕 Export All / Daycare students (GET: /{schoolId}/{session})
+  static const String exportAllApiPath = 'api/StudentApp/ExportStudentsExcel';
+  static const String exportDaycareApiPath =
+      'api/StudentApp/ExportDaycareStudentsExcel';
+
   var importFile = Rx<File?>(null);
   var importFileName = ''.obs;
   var isImporting = false.obs;
@@ -116,6 +121,8 @@ class StudentController extends GetxController {
   var exportClass = Rx<ClassItem?>(null);
   var exportSection = Rxn<ListDatta>();
   var isExporting = false.obs;
+  var isExportingAll = false.obs;
+  var isExportingDaycare = false.obs;
 
   // 🆕 Role / Teacher-type detection (class & section dropdown ke liye) — Attendance jaisa
   var isStaffLogin = false.obs; // true => "schoolstaff" role
@@ -1619,6 +1626,150 @@ class StudentController extends GetxController {
       AppSnackbar.apiError(e, stackTrace: st);
     } finally {
       isExporting.value = false;
+    }
+  }
+
+  // ============================================================
+  // 🆕 EXPORT ALL / DAYCARE STUDENTS (Excel)
+  // ============================================================
+
+  Future<void> exportAllStudents() async {
+    if (isExportingAll.value) return;
+    isExportingAll.value = true;
+    try {
+      await _exportSessionExcel(
+        apiPath: exportAllApiPath,
+        fileName: 'All_Students',
+        shareText: 'All Students',
+      );
+    } finally {
+      isExportingAll.value = false;
+    }
+  }
+
+  Future<void> exportDaycareStudents() async {
+    if (isExportingDaycare.value) return;
+    isExportingDaycare.value = true;
+    try {
+      await _exportSessionExcel(
+        apiPath: exportDaycareApiPath,
+        fileName: 'Daycare_Students',
+        shareText: 'Daycare Students',
+      );
+    } finally {
+      isExportingDaycare.value = false;
+    }
+  }
+
+  /// GET {base}{apiPath}/{schoolId}/{session} => xlsx => share sheet.
+  /// Session wahi jo Session dropdown me selected hai.
+  Future<void> _exportSessionExcel({
+    required String apiPath,
+    required String fileName,
+    required String shareText,
+  }) async {
+    try {
+      final sess = (selectedSession.value?.session ?? session.value)
+          .toString()
+          .trim();
+      if (sess.isEmpty) {
+        AppSnackbar.error('Please select a session');
+        return;
+      }
+
+      final uri = Uri.parse(
+          '${AppUrl.base_url}$apiPath/${Uri.encodeComponent(schoolId)}/${Uri.encodeComponent(sess)}');
+
+      // 🔍 DEBUG
+      print('EXPORT ($fileName) URL: $uri');
+
+      final res = await http.get(
+        uri,
+        headers: {'Authorization': 'Bearer $token'},
+      ).timeout(const Duration(minutes: 2));
+
+      print('EXPORT ($fileName) STATUS: ${res.statusCode}');
+
+      if (res.statusCode != 200) {
+        AppSnackbar.apiError('Export failed: ${res.body}',
+            statusCode: res.statusCode);
+        return;
+      }
+
+      List<int>? bytes;
+      final b = res.bodyBytes;
+
+      // A) Server seedha xlsx file bhejta hai (xlsx = zip => "PK")
+      if (b.length > 4 && b[0] == 0x50 && b[1] == 0x4B) {
+        bytes = b;
+      } else {
+        // B) JSON me file ka link ya base64 aata hai
+        dynamic data;
+        try {
+          data = jsonDecode(res.body);
+        } catch (_) {
+          data = null;
+        }
+
+        if (data is Map) {
+          String candidate = '';
+          for (final k in [
+            'fileUrl', 'url', 'filePath', 'path', 'file', 'fileName', 'data'
+          ]) {
+            final v = data[k];
+            if (v is String && v.trim().isNotEmpty) {
+              candidate = v.trim();
+              break;
+            }
+          }
+
+          if (candidate.isNotEmpty) {
+            if (candidate.startsWith('http')) {
+              final f = await http.get(Uri.parse(candidate));
+              if (f.statusCode == 200 && f.bodyBytes.isNotEmpty) {
+                bytes = f.bodyBytes;
+              }
+            } else if (candidate.length > 200 && !candidate.contains(' ')) {
+              try {
+                bytes = base64Decode(candidate);
+              } catch (_) {}
+            } else {
+              final rel = candidate.startsWith('/')
+                  ? candidate.substring(1)
+                  : candidate;
+              final f = await http.get(Uri.parse('${AppUrl.base_url}$rel'));
+              if (f.statusCode == 200 && f.bodyBytes.isNotEmpty) {
+                bytes = f.bodyBytes;
+              }
+            }
+          }
+
+          if (bytes == null) {
+            final msg = (data['popupMessage'] ?? data['messages'] ??
+                'Export failed')
+                .toString();
+            AppSnackbar.error(msg);
+            return;
+          }
+        }
+      }
+
+      if (bytes == null) {
+        AppSnackbar.error('Unexpected export response');
+        return;
+      }
+
+      final safeSession = sess.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_');
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/${fileName}_$safeSession.xlsx');
+      await file.writeAsBytes(bytes, flush: true);
+
+      await Share.shareXFiles(
+        [XFile(file.path)],
+        text: '$shareText - $sess',
+      );
+    } catch (e, st) {
+      AppSnackbar.apiError(e, stackTrace: st);
     }
   }
 }

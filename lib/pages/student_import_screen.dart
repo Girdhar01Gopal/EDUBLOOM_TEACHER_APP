@@ -197,6 +197,96 @@ class StudentsImportScreen extends StatelessWidget {
               ),
             ),
           )),
+
+          // ── 🆕 All Students Details ───────
+          SizedBox(height: 20.h),
+          const Divider(),
+          SizedBox(height: 14.h),
+          Text("All Students Details",
+              style: TextStyle(
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.w700,
+                  color: _textPrimary)),
+          SizedBox(height: 10.h),
+          Obx(() => SizedBox(
+            width: double.infinity,
+            height: 52.h,
+            child: ElevatedButton.icon(
+              onPressed:
+              c.isExportingAll.value ? null : c.exportAllStudents,
+              icon: c.isExportingAll.value
+                  ? SizedBox(
+                width: 18.w,
+                height: 18.w,
+                child: const CircularProgressIndicator(
+                    strokeWidth: 2, color: Colors.white),
+              )
+                  : const Icon(Icons.table_chart_outlined,
+                  color: Colors.white),
+              label: Text(
+                c.isExportingAll.value
+                    ? 'Exporting...'
+                    : 'Export All Students',
+                style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14.sp),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF28A745),
+                disabledBackgroundColor:
+                const Color(0xFF28A745).withOpacity(0.6),
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14.r)),
+              ),
+            ),
+          )),
+
+          // ── 🆕 All Daycare Students Details ───────
+          SizedBox(height: 20.h),
+          const Divider(),
+          SizedBox(height: 14.h),
+          Text("All Daycare Students Details",
+              style: TextStyle(
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.w700,
+                  color: _textPrimary)),
+          SizedBox(height: 10.h),
+          Obx(() => SizedBox(
+            width: double.infinity,
+            height: 52.h,
+            child: ElevatedButton.icon(
+              onPressed: c.isExportingDaycare.value
+                  ? null
+                  : c.exportDaycareStudents,
+              icon: c.isExportingDaycare.value
+                  ? SizedBox(
+                width: 18.w,
+                height: 18.w,
+                child: const CircularProgressIndicator(
+                    strokeWidth: 2, color: Colors.white),
+              )
+                  : const Icon(Icons.child_care, color: Colors.white),
+              label: Text(
+                c.isExportingDaycare.value
+                    ? 'Exporting...'
+                    : 'Export Daycare Students',
+                style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14.sp),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF17A2B8),
+                disabledBackgroundColor:
+                const Color(0xFF17A2B8).withOpacity(0.6),
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14.r)),
+              ),
+            ),
+          )),
           SizedBox(height: 20.h),
         ],
       ),
