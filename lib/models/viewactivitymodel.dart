@@ -4,15 +4,16 @@ class viewactivity {
   String? messages;
   List<vData>? data;
   bool? showPopup;
-  Null? popupMessage;
+  dynamic popupMessage;
 
-  viewactivity(
-      {this.statusCode,
-      this.isSuccess,
-      this.messages,
-      this.data,
-      this.showPopup,
-      this.popupMessage});
+  viewactivity({
+    this.statusCode,
+    this.isSuccess,
+    this.messages,
+    this.data,
+    this.showPopup,
+    this.popupMessage,
+  });
 
   viewactivity.fromJson(Map<String, dynamic> json) {
     statusCode = json['statusCode'];
@@ -21,7 +22,7 @@ class viewactivity {
     if (json['data'] != null) {
       data = <vData>[];
       json['data'].forEach((v) {
-        data!.add(new vData.fromJson(v));
+        data!.add(vData.fromJson(v));
       });
     }
     showPopup = json['showPopup'];
@@ -29,16 +30,16 @@ class viewactivity {
   }
 
   Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = new Map<String, dynamic>();
-    data['statusCode'] = this.statusCode;
-    data['isSuccess'] = this.isSuccess;
-    data['messages'] = this.messages;
-    if (this.data != null) {
-      data['data'] = this.data!.map((v) => v.toJson()).toList();
+    final Map<String, dynamic> map = <String, dynamic>{};
+    map['statusCode'] = statusCode;
+    map['isSuccess'] = isSuccess;
+    map['messages'] = messages;
+    if (data != null) {
+      map['data'] = data!.map((v) => v.toJson()).toList();
     }
-    data['showPopup'] = this.showPopup;
-    data['popupMessage'] = this.popupMessage;
-    return data;
+    map['showPopup'] = showPopup;
+    map['popupMessage'] = popupMessage;
+    return map;
   }
 }
 
@@ -59,22 +60,31 @@ class vData {
   String? endTime;
   String? session;
 
-  vData(
-      {this.activityId,
-      this.activity,
-      this.fromTime,
-      this.toTime,
-      this.action,
-      this.createDate,
-      this.updateDate,
-      this.createBy,
-      this.updateBy,
-      this.schoolId,
-      this.studentId,
-      this.studentName,
-      this.startTime,
-      this.endTime,
-      this.session});
+  // ✅ NEW fields (updated API)
+  String? admissionNo;
+  String? className; // JSON key: "class"
+  String? sectionName; // JSON key: "section"
+
+  vData({
+    this.activityId,
+    this.activity,
+    this.fromTime,
+    this.toTime,
+    this.action,
+    this.createDate,
+    this.updateDate,
+    this.createBy,
+    this.updateBy,
+    this.schoolId,
+    this.studentId,
+    this.studentName,
+    this.startTime,
+    this.endTime,
+    this.session,
+    this.admissionNo,
+    this.className,
+    this.sectionName,
+  });
 
   vData.fromJson(Map<String, dynamic> json) {
     activityId = json['activityId'];
@@ -92,25 +102,33 @@ class vData {
     startTime = json['startTime'];
     endTime = json['endTime'];
     session = json['session'];
+
+    // API kabhi number kabhi string bhej sakti hai, isliye toString()
+    admissionNo = json['admissionNo']?.toString();
+    className = json['class']?.toString();
+    sectionName = json['section']?.toString();
   }
 
   Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = new Map<String, dynamic>();
-    data['activityId'] = this.activityId;
-    data['activity'] = this.activity;
-    data['fromTime'] = this.fromTime;
-    data['toTime'] = this.toTime;
-    data['action'] = this.action;
-    data['createDate'] = this.createDate;
-    data['updateDate'] = this.updateDate;
-    data['createBy'] = this.createBy;
-    data['updateBy'] = this.updateBy;
-    data['schoolId'] = this.schoolId;
-    data['studentId'] = this.studentId;
-    data['studentName'] = this.studentName;
-    data['startTime'] = this.startTime;
-    data['endTime'] = this.endTime;
-    data['session'] = this.session;
-    return data;
+    final Map<String, dynamic> map = <String, dynamic>{};
+    map['activityId'] = activityId;
+    map['activity'] = activity;
+    map['fromTime'] = fromTime;
+    map['toTime'] = toTime;
+    map['action'] = action;
+    map['createDate'] = createDate;
+    map['updateDate'] = updateDate;
+    map['createBy'] = createBy;
+    map['updateBy'] = updateBy;
+    map['schoolId'] = schoolId;
+    map['studentId'] = studentId;
+    map['studentName'] = studentName;
+    map['startTime'] = startTime;
+    map['endTime'] = endTime;
+    map['session'] = session;
+    map['admissionNo'] = admissionNo;
+    map['class'] = className;
+    map['section'] = sectionName;
+    return map;
   }
 }

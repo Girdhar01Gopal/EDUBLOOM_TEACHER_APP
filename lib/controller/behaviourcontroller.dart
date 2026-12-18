@@ -13,29 +13,36 @@ import '../models/stationary_action1.dart';
 import '../res/app_url.dart';
 import '../infrastructures/routes/page_constants.dart';
 import '../models/classmodel.dart' show ClassItem, ListDataa;
+import '../models/sectionmodel.dart'; // 🆕 ListDatta
+import '../models/new model teacher section attendance.dart'; // 🆕 SectionForAttendanceModel
+import '../models/viewsectionmodel.dart'; // 🆕 stListData
 import '../utils/app_snackbar.dart'; // 🆕 ADDED: common snackbar
 
 // ── EXTENSIONS USING EXPANDO TO DYNAMICALLY ADD FIELDS WITHOUT ALTERING THE MODEL FILES ──
 extension DataClassFields on Data {
   static final _classIds = Expando<int>();
   static final _classNames = Expando<String>();
+  static final _sectionIds = Expando<int>(); // 🆕
+  static final _sectionNames = Expando<String>(); // 🆕
 
   int? get classId => _classIds[this];
   set classId(int? value) => _classIds[this] = value;
 
   String? get className => _classNames[this];
   set className(String? value) => _classNames[this] = value;
-}
 
-extension BeDataFields on beData {
-  static final _classNames = Expando<String>();
+  // 🆕 Section
+  int? get sectionId => _sectionIds[this];
+  set sectionId(int? value) => _sectionIds[this] = value;
 
-  String? get className => _classNames[this];
-  set className(String? value) => _classNames[this] = value;
+  String? get sectionName => _sectionNames[this];
+  set sectionName(String? value) => _sectionNames[this] = value;
 }
 
 class Behaviourcontroller extends GetxController {
-
+  // ✅ HOST (ek hi jagah)
+  static const String _host = "https://playschool.edubloom.in";
+  // static const String _host = "https://playschool.edubloom.in"; // PRODUCTION
 
   RxString selecttype = "".obs;
 
@@ -47,18 +54,23 @@ class Behaviourcontroller extends GetxController {
   // Mealcontroller pattern) ──
   RxList<ListDataa> selectedClasses = <ListDataa>[].obs;
 
+  // 🆕 Section list + multiple section selection (class jaisa hi)
+  var sectionList = <ListDatta>[].obs;
+  RxList<ListDatta> selectedSections = <ListDatta>[].obs;
+  var isSectionLoading = false.obs;
+
   RxList<Data> selectedStudent = <Data>[].obs;
   RxList<int> selectedStudentIds = <int>[].obs;
 
   // ── This is the list actually shown in the student picker. It is
   // recomputed from _allStudents whenever the type or the selected
-  // class(es) change. ──
+  // class(es)/section(s) change. ──
   RxList<Data> studentList = <Data>[].obs;
 
   // ── Full unfiltered student list for the currently selected type.
   // Pre School: filtered down into `studentList` based on
-  // `selectedClasses`. Day Care: copied into `studentList` as-is
-  // (no class concept for Day Care). ──
+  // `selectedClasses` + `selectedSections`. Day Care: copied into
+  // `studentList` as-is (no class concept for Day Care). ──
   final RxList<Data> _allStudents = <Data>[].obs;
 
   TextEditingController activityController = TextEditingController();
@@ -83,13 +95,15 @@ class Behaviourcontroller extends GetxController {
   var isClassTeacherLogin = false.obs;
   var classTeacherList = <ClassTeacherFilterData>[].obs;
 
+  bool get isPreSchool => selecttype.value == "Pre School";
+
   // -----------------------
   // VIEW ACTIVITY LIST
   // -----------------------
   RxList<beData> activityList = <beData>[].obs;
 
   // ── search box on the "View Behaviour" tab. Filters by student
-  // name, class name, date, or the behaviour text (the card heading). ──
+  // name, class, section, date, or the behaviour text (the card heading). ──
   RxString searchQuery = "".obs;
 
   List<beData> get filteredActivityList {
@@ -98,10 +112,12 @@ class Behaviourcontroller extends GetxController {
     return activityList.where((act) {
       final name = (act.studentName ?? "").toLowerCase();
       final className = (act.className ?? "").toLowerCase();
+      final sectionName = (act.sectionName ?? "").toLowerCase();
       final date = (act.createDate ?? "").toLowerCase();
       final text = (act.behaviour ?? "").toLowerCase();
       return name.contains(q) ||
           className.contains(q) ||
+          sectionName.contains(q) ||
           date.contains(q) ||
           text.contains(q);
     }).toList();
@@ -134,10 +150,12 @@ class Behaviourcontroller extends GetxController {
     if (isStaffLogin.value) {
       // 🟢 STAFF — direct staff API
       await fetchClasses();
+      await fetchSections(); // 🆕
     } else {
       // 🟡 TEACHER — pehle ClassTeacher filter check, phir uske hisaab se class
       await fetchClassTeacherFilter();
       await fetchClasses(); // 🆕 await added
+      await fetchSections(); // 🆕
     }
 
     // ── NOTE: students are no longer fetched unconditionally here.
@@ -150,6 +168,12 @@ class Behaviourcontroller extends GetxController {
   List<ListDataa> _dedupeClasses(List<ListDataa> input) {
     final seen = <Object?>{};
     return input.where((c) => seen.add(c.classId)).toList();
+  }
+
+  // 🆕 sectionId ke basis pe duplicate sections hatata hai
+  List<ListDatta> _dedupeSections(List<ListDatta> input) {
+    final seen = <String>{};
+    return input.where((s) => seen.add(s.sectionId.toString())).toList();
   }
 
   // 🆕 3-way class fetch: Staff -> existing ViewClass API | Class Teacher ->
@@ -347,6 +371,154 @@ class Behaviourcontroller extends GetxController {
     }
   }
 
+  // ======================================================
+  // 🆕 SECTIONS (3-way access logic)
+  // 1️⃣ STAFF -> ViewSectionApp | 2️⃣ CLASS TEACHER -> SectionTeacher
+  // | 3️⃣ NORMAL TEACHER -> GetSectionTeacher
+  // ======================================================
+  Future<void> fetchSections() async {
+    // 1️⃣ STAFF
+    if (isStaffLogin.value) {
+      await _fetchSectionsStaffApi();
+      return;
+    }
+
+    // 2️⃣ CLASS TEACHER
+    if (isClassTeacherLogin.value) {
+      try {
+        isSectionLoading(true);
+
+        final url = Uri.parse(
+          '${AppUrl.base_url}api/TeacherApp/SectionTeacher'
+              '?schoolId=${Uri.encodeComponent(schoolId.value)}'
+              '&Session=${Uri.encodeComponent(session.value)}'
+              '&userId=${Uri.encodeComponent(userId.value)}',
+        );
+
+        final res = await http.get(
+          url,
+          headers: {'accept': '*/*', 'Content-Type': 'application/json'},
+        );
+
+        debugPrint('SectionTeacher status: ${res.statusCode}');
+        debugPrint('SectionTeacher body: ${res.body}');
+
+        if (res.statusCode == 200) {
+          final model =
+          SectionForAttendanceModel.fromJson(jsonDecode(res.body));
+
+          sectionList.value = _dedupeSections((model.data ?? []).map((e) {
+            return ListDatta.fromJson({
+              'sectionId': e.sectionId,
+              'section': e.section,
+              'action': e.action,
+              'createDate': e.createDate,
+              'updateDate': e.updateDate,
+              'createBy': e.createBy,
+              'updateBy': e.updateBy,
+              'schoolId': e.schoolId,
+            });
+          }).toList());
+        } else {
+          sectionList.value = [];
+          AppSnackbar.apiError(
+            "SectionTeacher failed: ${res.statusCode}",
+            statusCode: res.statusCode,
+          );
+        }
+      } catch (e, stack) {
+        sectionList.value = [];
+        AppSnackbar.apiError(e, stackTrace: stack);
+      } finally {
+        isSectionLoading(false);
+      }
+      selectedSections.clear();
+      return;
+    }
+
+    // 3️⃣ NORMAL TEACHER
+    try {
+      isSectionLoading(true);
+
+      final url = Uri.parse(
+        '${AppUrl.base_url}api/TeacherApp/GetSectionTeacher'
+            '?schoolId=${Uri.encodeComponent(schoolId.value)}'
+            '&Session=${Uri.encodeComponent(session.value)}'
+            '&userId=${Uri.encodeComponent(userId.value)}',
+      );
+
+      final response = await http.get(
+        url,
+        headers: {'accept': '*/*', 'Content-Type': 'application/json'},
+      );
+
+      debugPrint('GetSectionTeacher status: ${response.statusCode}');
+
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+        final List<dynamic> data =
+            decoded['data'] ?? decoded['listData'] ?? [];
+        sectionList.value =
+            _dedupeSections(data.map((e) => ListDatta.fromJson(e)).toList());
+      } else {
+        sectionList.value = [];
+        AppSnackbar.apiError(
+          "GetSectionTeacher failed: ${response.statusCode}",
+          statusCode: response.statusCode,
+        );
+      }
+    } catch (e, stack) {
+      sectionList.value = [];
+      AppSnackbar.apiError(e, stackTrace: stack);
+    } finally {
+      isSectionLoading(false);
+    }
+    selectedSections.clear();
+  }
+
+  Future<void> _fetchSectionsStaffApi() async {
+    try {
+      isSectionLoading(true);
+
+      final url = Uri.parse(
+          "${AppUrl.base_url}api/MasterApp/ViewSectionApp/${schoolId.value}");
+      final response = await http.get(url);
+
+      debugPrint('ViewSectionApp (staff) status: ${response.statusCode}');
+
+      if (response.statusCode == 200) {
+        final staffSections = (jsonDecode(response.body)['listData'] as List)
+            .map((e) => stListData.fromJson(e))
+            .toList();
+
+        sectionList.value = _dedupeSections(staffSections.map((e) {
+          return ListDatta.fromJson({
+            'sectionId': e.sectionId,
+            'section': e.section,
+            'action': e.action,
+            'createDate': e.createDate,
+            'updateDate': e.updateDate,
+            'createBy': e.createBy,
+            'updateBy': e.updateBy,
+            'schoolId': e.schoolId,
+          });
+        }).toList());
+      } else {
+        sectionList.value = [];
+        AppSnackbar.apiError(
+          "ViewSectionApp failed: ${response.statusCode}",
+          statusCode: response.statusCode,
+        );
+      }
+    } catch (e, stack) {
+      sectionList.value = [];
+      AppSnackbar.apiError(e, stackTrace: stack);
+    } finally {
+      isSectionLoading(false);
+    }
+    selectedSections.clear();
+  }
+
   // Function to set selected class
   void setSelectedClass(ListDataa? studentClassId) {
     selectedClass.value = studentClassId;
@@ -367,12 +539,29 @@ class Behaviourcontroller extends GetxController {
     _applyClassFilter();
   }
 
-  // ── Clears all selected classes and re-applies the filter (so the
-  // student list goes back to showing every Pre School student).
+  // ── Clears all selected classes and re-applies the filter.
   // Use this from the view's "Clear" button instead of clearing
   // selectedClasses directly, so studentList stays in sync. ──
   void clearSelectedClasses() {
     selectedClasses.clear();
+    _applyClassFilter();
+  }
+
+  // 🆕 Toggle a section in/out of the multi-selection
+  void toggleSectionSelection(ListDatta sectionItem) {
+    final id = sectionItem.sectionId.toString();
+    final exists = selectedSections.any((s) => s.sectionId.toString() == id);
+    if (exists) {
+      selectedSections.removeWhere((s) => s.sectionId.toString() == id);
+    } else {
+      selectedSections.add(sectionItem);
+    }
+    _applyClassFilter();
+  }
+
+  // 🆕 Clears all selected sections and re-applies the filter
+  void clearSelectedSections() {
+    selectedSections.clear();
     _applyClassFilter();
   }
 
@@ -394,12 +583,13 @@ class Behaviourcontroller extends GetxController {
 
     selecttype.value = value;
 
-    // Reset student & class selection whenever type changes
+    // Reset student, class & section selection whenever type changes
     selectedStudent.clear();
     selectedStudentIds.clear();
     studentList.clear();
     _allStudents.clear();
     selectedClasses.clear();
+    selectedSections.clear(); // 🆕
     selectedClass.value = null;
 
     if (value == "Day Care") {
@@ -410,6 +600,9 @@ class Behaviourcontroller extends GetxController {
       if (listDataa.isEmpty && !isLoading.value) {
         fetchClasses();
       }
+      if (sectionList.isEmpty && !isSectionLoading.value) {
+        fetchSections(); // 🆕
+      }
       fetchStudents();
     }
   }
@@ -419,7 +612,7 @@ class Behaviourcontroller extends GetxController {
   Future<void> _fetchDaycareStudents() async {
     const apiPath =
         "api/DaycareFeePaymentApp/ViewDaycareFeeStudentApp";
-    final url = Uri.parse("https://playschool.edubloom.in/$apiPath");
+    final url = Uri.parse("$_host/$apiPath");
 
     final body = jsonEncode({
       "session": session.value,
@@ -477,7 +670,8 @@ class Behaviourcontroller extends GetxController {
 
   // ✅ Pre School students — api/StudentApp/GetAllStudentAsynsApp
   // (POST, same endpoint & body shape as StudentController.fetchVStudents()).
-  // Returns classId/className per student, so class-based filtering works.
+  // Returns classId/className/sectionId/sectionName per student, so
+  // class + section based filtering works.
   Future<void> fetchStudents() async {
     final url = Uri.parse('${AppUrl.base_url}api/StudentApp/GetAllStudentAsynsApp');
 
@@ -504,7 +698,7 @@ class Behaviourcontroller extends GetxController {
         final list = parsed.data ?? [];
 
         // Map StudentData (student_model.dart) → Data (this controller's
-        // student type), carrying classId/className across so
+        // student type), carrying class/section across so
         // _applyClassFilter() has something real to filter on.
         _allStudents.value = list.map((s) {
           final d = Data(
@@ -513,15 +707,16 @@ class Behaviourcontroller extends GetxController {
           );
           d.classId = s.classId;
           d.className = s.className;
+          d.sectionId = s.sectionId; // 🆕
+          d.sectionName = s.sectionName; // 🆕
           return d;
         }).toList();
 
         debugPrint("✅ Pre School students loaded: ${_allStudents.length}");
         debugPrint(
-            "Parsed classId per student: ${_allStudents.map((s) => '${s.studentName}=classId:${s.classId}').toList()}");
+            "Parsed class/section per student: ${_allStudents.map((s) => '${s.studentName}=class:${s.classId},sec:${s.sectionId}').toList()}");
 
-        // Apply whatever class filter is currently selected (none yet
-        // right after a fresh fetch, so this just mirrors the full list).
+        // Apply whatever class/section filter is currently selected.
         _applyClassFilter();
       } else {
         // 🆕 CHANGED: raw message nahi, sirf "Something went wrong" dikhega
@@ -537,25 +732,44 @@ class Behaviourcontroller extends GetxController {
     }
   }
 
-  // ── Recomputes `studentList` from `_allStudents` based on the
-  // current type + selected class(es). Pre School with class(es)
-  // selected → only students in those classes. Otherwise → full list. ──
-  void _applyClassFilter() {
-    if (selecttype.value == "Pre School" && selectedClasses.isNotEmpty) {
-      final selectedIds = selectedClasses.map((c) => c.classId).toSet();
-      studentList.value = _allStudents
-          .where((s) => selectedIds.contains(s.classId))
-          .toList();
+  String _norm(String? s) =>
+      (s ?? '').trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
 
-      // 🔍 DEBUG: shows exactly what class filter is being matched
-      // against and how many students it kept.
-      debugPrint("🔍 Filtering by classIds=$selectedIds → matched ${studentList.length} of ${_allStudents.length} students");
+  // ── Recomputes `studentList` from `_allStudents` based on the
+  // current type + selected class(es) + selected section(s).
+  // Pre School: jab tak class AND section dono select na ho, list khali.
+  // Dono select hone par sirf wahi students jo selected class aur
+  // selected section me hain. Day Care: full list. ──
+  void _applyClassFilter() {
+    if (selecttype.value == "Pre School") {
+      if (selectedClasses.isEmpty || selectedSections.isEmpty) {
+        studentList.value = <Data>[];
+      } else {
+        final classIds = selectedClasses.map((c) => c.classId.toString()).toSet();
+        final classNames = selectedClasses.map((c) => _norm(c.className)).toSet();
+        final secIds = selectedSections.map((s) => s.sectionId.toString()).toSet();
+        final secNames = selectedSections.map((s) => _norm(s.section)).toSet();
+
+        studentList.value = _allStudents.where((s) {
+          final classMatch =
+              (s.classId != null && classIds.contains(s.classId.toString())) ||
+                  classNames.contains(_norm(s.className));
+          final sectionMatch =
+              (s.sectionId != null && secIds.contains(s.sectionId.toString())) ||
+                  secNames.contains(_norm(s.sectionName));
+          return classMatch && sectionMatch;
+        }).toList();
+
+        // 🔍 DEBUG
+        debugPrint(
+            "🔍 Filtering by classIds=$classIds sectionIds=$secIds → matched ${studentList.length} of ${_allStudents.length} students");
+      }
     } else {
       studentList.value = List<Data>.from(_allStudents);
     }
 
     // Drop any previously selected students that fell out of the
-    // now-visible list (e.g. class filter changed).
+    // now-visible list (e.g. class/section filter changed).
     selectedStudent.removeWhere((s) => !studentList.contains(s));
     selectedStudentIds.value =
         selectedStudent.map((s) => s.studentId!).toList();
@@ -567,7 +781,7 @@ class Behaviourcontroller extends GetxController {
   // -----------------------
   Future<void> fetchActivityList() async {
     final url =
-        "https://playschool.edubloom.in/api/DailyActiviesApp/GetAllBehaviourAsyncApp"
+        "$_host/api/DailyActiviesApp/GetAllBehaviourAsyncApp"
         "?schoolId=${schoolId.value}&session=${session.value}"
         "&UserId=${userId.value}&RoleName=${roleName.value}";
 
@@ -578,16 +792,20 @@ class Behaviourcontroller extends GetxController {
     try {
       final res = await http.get(Uri.parse(url));
       debugPrint("Behaviour GET STATUS: ${res.statusCode}");
+      debugPrint("Behaviour GET BODY: ${res.body}"); // 🆕 ADDED: GET ka asli response dekhne ke liye
 
       if (res.statusCode == 200) {
         final jsonBody = jsonDecode(res.body);
 
         if (jsonBody["data"] != null) {
-          activityList.value = (jsonBody["data"] as List).map((e) {
-            final b = beData.fromJson(e);
-            b.className = e['className']?.toString();
-            return b;
-          }).toList();
+          // class / section ab beData.fromJson khud padhta hai
+          activityList.value = (jsonBody["data"] as List)
+              .map((e) => beData.fromJson(e))
+              .toList();
+          debugPrint("✅ Behaviour activities parsed: ${activityList.length}"); // 🆕 ADDED
+        } else {
+          // data null aaya to purani list screen par na rahe
+          activityList.clear();
         }
       } else {
         // 🆕 ADDED: user ko "Something went wrong", console me asli error
@@ -628,9 +846,9 @@ class Behaviourcontroller extends GetxController {
     selectedStudent.clear();
     selectedStudentIds.clear();
     selectedClasses.clear();
+    selectedSections.clear(); // 🆕
     selectedClass.value = null;
-    // Class filter cleared → studentList goes back to showing every
-    // student of the currently selected type.
+    // Class/section filter cleared → studentList refresh
     _applyClassFilter();
   }
 
@@ -651,13 +869,34 @@ class Behaviourcontroller extends GetxController {
 
   Future<bool> postActivityToApi(List<int> studentIds) async {
     if (isPosting.value) return false; // already chal raha hai
+
+    // 🆕 Student type zaroori
+    if (selecttype.value.isEmpty) {
+      AppSnackbar.error("Please select student type.");
+      return false;
+    }
+
+    // 🆕 Pre School me class & section zaroori
+    if (isPreSchool) {
+      if (selectedClasses.isEmpty) {
+        AppSnackbar.error("Please select class.");
+        return false;
+      }
+      if (selectedSections.isEmpty) {
+        AppSnackbar.error("Please select section.");
+        return false;
+      }
+    }
+
     isPosting.value = true;
     lastError = "";
 
-    // 🆕 UPDATED URL (test server)
-    const url = "https://playschool.edubloom.in/api/DailyActiviesApp/PostBehaviourApp";
+    const url = "$_host/api/DailyActiviesApp/PostBehaviourApp";
 
     bool allSuccess = true;  // Track if all requests are successful
+
+    // Loop ke beech selection se hatayenge, isliye list ki copy par chalo
+    final ids = List<int>.from(studentIds);
 
     try {
       // 🆕 24-hour "HH:mm" format (API body me yahi expected hai)
@@ -666,7 +905,16 @@ class Behaviourcontroller extends GetxController {
 
       final nowIso = DateTime.now().toUtc().toIso8601String();
 
-      for (int studentId in studentIds) {
+      for (int studentId in ids) {
+        // 🆕 is student ki class / section (Pre School me)
+        Data? stu;
+        for (final s in _allStudents) {
+          if (s.studentId == studentId) {
+            stu = s;
+            break;
+          }
+        }
+
         final body = {
           "behaviourId": 0,
           "behaviour": activityController.text,
@@ -675,8 +923,8 @@ class Behaviourcontroller extends GetxController {
           "action": "1",
           "createDate": nowIso,
           "updateDate": nowIso,
-          "createBy": "",
-          "updateBy": "",
+          "createBy": userId.value, // 🆕 CHANGED: pehle "" tha
+          "updateBy": userId.value, // 🆕 CHANGED: pehle "" tha
           "schoolId": schoolId.value,
           "studentId": studentId,
           "admissionNo": "",
@@ -684,7 +932,10 @@ class Behaviourcontroller extends GetxController {
           "endTime": to24,
           "session": session.value,
           "userId": int.tryParse(userId.value) ?? 0,   // 🆕 NEW
-          "roleName": roleName.value                   // 🆕 NEW
+          "roleName": roleName.value,                  // 🆕 NEW
+          // 🆕 CLASS / SECTION (className / sectionName ab nahi bhejna)
+          "classId": isPreSchool ? (stu?.classId ?? 0) : 0,
+          "sectionId": isPreSchool ? (stu?.sectionId ?? 0) : 0,
         };
 
         bool studentOk = false;
@@ -738,7 +989,11 @@ class Behaviourcontroller extends GetxController {
           }
         }
 
-        if (!studentOk) {
+        if (studentOk) {
+          // Save ho gaya — selection se hata do (retry par duplicate na bane)
+          selectedStudent.removeWhere((s) => s.studentId == studentId);
+          selectedStudentIds.remove(studentId);
+        } else {
           allSuccess = false;  // Set false if any student failed
         }
       }
@@ -748,6 +1003,7 @@ class Behaviourcontroller extends GetxController {
         resetForm();
         Get.offNamed(RouteName.behaviour);
       } else {
+        await fetchActivityList();
         AppSnackbar.apiError(
           lastError.isEmpty ? "Failed to post Behaviour" : lastError,
         );

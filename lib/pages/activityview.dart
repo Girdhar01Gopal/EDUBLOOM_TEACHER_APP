@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../controller/activitycontroller.dart';
-import '../utils/app_snackbar.dart'; // 🆕 ADDED: common snackbar
+import '../utils/app_snackbar.dart';
+
+const Color _kMaroon = Color(0xFF97144D);
 
 class Activityview extends GetView<Activitycontroller> {
   @override
@@ -140,6 +142,50 @@ class PostActivity extends GetView<Activitycontroller> {
                 SizedBox(height: 8.h),
                 _typeDropdown(controller),
 
+                // Class & Section — sirf Pre School me (horizontal chips)
+                Obx(() {
+                  if (!controller.isPreSchool) return const SizedBox.shrink();
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(height: 16.h),
+                      _multiSelectHeader(
+                        "Select Class (Multiple)",
+                        Icons.class_rounded,
+                        onSelectAll: () {
+                          for (final c in controller.classList) {
+                            if (!controller.selectedClasses.any((x) =>
+                            x.classId.toString() ==
+                                c.classId.toString())) {
+                              controller.toggleClassSelection(c);
+                            }
+                          }
+                        },
+                        onClear: () => controller.clearSelectedClasses(),
+                      ),
+                      SizedBox(height: 8.h),
+                      _classMultiSelect(controller),
+                      SizedBox(height: 16.h),
+                      _multiSelectHeader(
+                        "Select Section (Multiple)",
+                        Icons.groups_rounded,
+                        onSelectAll: () {
+                          for (final s in controller.sectionList) {
+                            if (!controller.selectedSections.any((x) =>
+                            x.sectionId.toString() ==
+                                s.sectionId.toString())) {
+                              controller.toggleSectionSelection(s);
+                            }
+                          }
+                        },
+                        onClear: () => controller.clearSelectedSections(),
+                      ),
+                      SizedBox(height: 8.h),
+                      _sectionMultiSelect(controller),
+                    ],
+                  );
+                }),
+
                 SizedBox(height: 16.h),
                 _sectionLabel("Select Students", Icons.people_rounded),
                 SizedBox(height: 8.h),
@@ -160,7 +206,6 @@ class PostActivity extends GetView<Activitycontroller> {
 
           SizedBox(height: 24.h),
 
-          // ✅ Submit button — fixed
           _submitButton(controller),
 
           SizedBox(height: 20.h),
@@ -182,6 +227,43 @@ Widget _sectionLabel(String label, IconData icon) {
           fontSize: 13,
           fontWeight: FontWeight.w600,
           color: Colors.grey.shade700,
+        ),
+      ),
+    ],
+  );
+}
+
+// ── Label + "Select all" / "Clear" header ──
+Widget _multiSelectHeader(
+    String label,
+    IconData icon, {
+      required VoidCallback onSelectAll,
+      required VoidCallback onClear,
+    }) {
+  return Row(
+    children: [
+      Expanded(child: _sectionLabel(label, icon)),
+      GestureDetector(
+        onTap: onSelectAll,
+        child: const Text(
+          "Select all",
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: _kMaroon,
+          ),
+        ),
+      ),
+      const SizedBox(width: 12),
+      GestureDetector(
+        onTap: onClear,
+        child: Text(
+          "Clear",
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: Colors.grey.shade500,
+          ),
         ),
       ),
     ],
@@ -252,21 +334,28 @@ class ViewActivityScreen extends GetView<Activitycontroller> {
     return s;
   }
 
+  // "Nursery - A" jaisa text; dono na ho to empty
+  String _classSection(String? cls, String? sec) {
+    final c = (cls ?? "").trim();
+    final s = (sec ?? "").trim();
+    if (c.isEmpty && s.isEmpty) return "";
+    if (c.isEmpty) return s;
+    if (s.isEmpty) return c;
+    return "$c - $s";
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        // ── NEW: search bar — filters by student name, date, or the
-        // activity text (the card heading). No class field shown here
-        // since class isn't posted/tracked for Activity. ──
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
           child: TextField(
             onChanged: (val) => controller.searchQuery.value = val,
             decoration: InputDecoration(
-              hintText: "Search by name, date or text...",
+              hintText: "Search by name, class, date or text...",
               hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 13.sp),
-              prefixIcon: Icon(Icons.search_rounded, color: Colors.teal.shade700),
+              prefixIcon: const Icon(Icons.search_rounded, color: _kMaroon),
               filled: true,
               fillColor: Colors.white,
               contentPadding:
@@ -281,7 +370,8 @@ class ViewActivityScreen extends GetView<Activitycontroller> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12.r),
-                borderSide: const BorderSide(color: Color(0xFFC2185B), width: 1.5),
+                borderSide:
+                const BorderSide(color: Color(0xFFC2185B), width: 1.5),
               ),
             ),
           ),
@@ -291,7 +381,6 @@ class ViewActivityScreen extends GetView<Activitycontroller> {
             final list = controller.filteredActivityList;
 
             if (controller.activityList.isEmpty) {
-              // 🆕 CHANGED: khali list me bhi pull to refresh chale
               return RefreshIndicator(
                 color: const Color(0xFF97144D),
                 onRefresh: controller.fetchActivityList,
@@ -325,7 +414,6 @@ class ViewActivityScreen extends GetView<Activitycontroller> {
             }
 
             if (list.isEmpty) {
-              // 🆕 CHANGED: search me kuch na mile tab bhi pull to refresh chale
               return RefreshIndicator(
                 color: const Color(0xFF97144D),
                 onRefresh: controller.fetchActivityList,
@@ -358,7 +446,6 @@ class ViewActivityScreen extends GetView<Activitycontroller> {
               );
             }
 
-            // 🆕 ADDED: pull to refresh
             return RefreshIndicator(
               color: const Color(0xFF97144D),
               onRefresh: controller.fetchActivityList,
@@ -371,6 +458,9 @@ class ViewActivityScreen extends GetView<Activitycontroller> {
                   final from = _formatTime(act.fromTime);
                   final to = _formatTime(act.toTime);
                   final date = _formatDate(act.createDate);
+                  final classSection =
+                  _classSection(act.className, act.sectionName);
+                  final admNo = (act.admissionNo ?? "").trim();
 
                   return Container(
                     margin: const EdgeInsets.only(bottom: 14),
@@ -464,6 +554,29 @@ class ViewActivityScreen extends GetView<Activitycontroller> {
                                 label: "Student",
                                 value: act.studentName ?? "N/A",
                               ),
+
+                              // ✅ NEW: Admission No (agar mila)
+                              if (admNo.isNotEmpty) ...[
+                                const SizedBox(height: 10),
+                                _infoRow(
+                                  icon: Icons.badge_rounded,
+                                  iconColor: Colors.purple,
+                                  label: "Adm. No",
+                                  value: admNo,
+                                ),
+                              ],
+
+                              // ✅ NEW: Class - Section (agar mila)
+                              if (classSection.isNotEmpty) ...[
+                                const SizedBox(height: 10),
+                                _infoRow(
+                                  icon: Icons.class_rounded,
+                                  iconColor: Colors.teal,
+                                  label: "Class",
+                                  value: classSection,
+                                ),
+                              ],
+
                               const SizedBox(height: 10),
                               Row(
                                 children: [
@@ -593,6 +706,28 @@ class ViewActivityScreen extends GetView<Activitycontroller> {
 //  SHARED WIDGETS
 // ══════════════════════════════════════
 
+InputDecoration _dropDecoration(String hint) {
+  return InputDecoration(
+    hintText: hint,
+    hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 13),
+    filled: true,
+    fillColor: Colors.grey.shade50,
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(10),
+      borderSide: BorderSide(color: Colors.grey.shade300),
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(10),
+      borderSide: BorderSide(color: Colors.grey.shade300),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(10),
+      borderSide: const BorderSide(color: Color(0xFFC2185B), width: 1.5),
+    ),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+  );
+}
+
 Widget _timeRow(Activitycontroller controller) {
   return Row(
     children: [
@@ -611,37 +746,44 @@ Widget _timeRow(Activitycontroller controller) {
   );
 }
 
-// ✅ FIXED submit button — multiple students post, solid snackbars,
-// stays on the same route after success (no navigation away).
 Widget _submitButton(Activitycontroller controller) {
   return SizedBox(
     width: double.infinity,
     height: 50,
     child: ElevatedButton.icon(
       onPressed: () async {
-        // ✅ Pehle check karo ki kam se kam ek student select hua hai
+        if (controller.selecttype.value.isEmpty) {
+          AppSnackbar.error("Please select student type first.");
+          return;
+        }
+
+        // Pre School me pehle class & section
+        if (controller.isPreSchool) {
+          if (controller.selectedClasses.isEmpty) {
+            AppSnackbar.error("Please select a class first.");
+            return;
+          }
+          if (controller.selectedSections.isEmpty) {
+            AppSnackbar.error("Please select a section first.");
+            return;
+          }
+        }
+
         if (controller.selectedStudentIds.isEmpty) {
-          // 🆕 CHANGED: Get.snackbar -> AppSnackbar
           AppSnackbar.error("Please select a student first.");
           return;
         }
 
-        // ✅ studentId = 0 hone par bhi block karo
         if (controller.selectedStudentIds.any((id) => id == 0)) {
-          // 🆕 CHANGED: Get.snackbar -> AppSnackbar
-          AppSnackbar.error("Student ID is invalid. Please re-select the student.");
+          AppSnackbar.error(
+              "Student ID is invalid. Please re-select the student.");
           return;
         }
 
         final success =
         await controller.postActivityToApi(controller.selectedStudentIds);
 
-        // 🆕 CHANGED: Get.snackbar -> AppSnackbar.
-        // Validation / API error snackbar controller already dikha deta hai,
-        // isliye yahan sirf success dikhana hai.
         if (success) {
-          // ── Controller has already refreshed the list and reset the
-          // form; we stay right here on the Activity screen. ──
           AppSnackbar.success("Activity posted successfully");
         }
       },
@@ -694,8 +836,8 @@ Widget _timeBox(String label, RxString val, Function onTap) {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            Icon(Icons.access_time_rounded,
-                size: 18, color: const Color(0xFF97144D)),
+            const Icon(Icons.access_time_rounded,
+                size: 18, color: Color(0xFF97144D)),
           ],
         ),
       ),
@@ -724,15 +866,122 @@ Widget _activityField(Activitycontroller controller) {
         borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(color: Color(0xFFC2185B), width: 1.5),
       ),
-      contentPadding:
-      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
     ),
   );
 }
 
-// ── Multi-select student picker (mirrors Mealcontroller's
-// _studentSelector / _openStudentSelector pattern) — works the same
-// whether studentList came from Day Care or Pre School. ──
+// ── Single chip (class / section dono ke liye) ──
+Widget _chip(String text, bool isSelected, VoidCallback onTap) {
+  return GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: onTap,
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
+      decoration: BoxDecoration(
+        color: isSelected ? _kMaroon : const Color(0xFFF0F0F0),
+        borderRadius: BorderRadius.circular(20.r),
+        border: Border.all(
+          color: isSelected ? _kMaroon : Colors.grey.shade300,
+          width: 1,
+        ),
+      ),
+      alignment: Alignment.center,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (isSelected) ...[
+            Icon(Icons.check_circle, size: 14.sp, color: Colors.white),
+            SizedBox(width: 4.w),
+          ],
+          Text(
+            text,
+            style: TextStyle(
+              fontSize: 13.sp,
+              fontWeight: FontWeight.w600,
+              color: isSelected ? Colors.white : Colors.black87,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+// ── Class multi-select (horizontal scrollable chips) ──
+Widget _classMultiSelect(Activitycontroller controller) {
+  return SizedBox(
+    height: 42.h,
+    child: Obx(() {
+      if (controller.isMastersLoading.value && controller.classList.isEmpty) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      if (controller.classList.isEmpty) {
+        return Text(
+          "No classes found",
+          style: TextStyle(fontSize: 12.sp, color: Colors.grey),
+        );
+      }
+      return ListView.separated(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        itemCount: controller.classList.length,
+        separatorBuilder: (_, __) => SizedBox(width: 8.w),
+        itemBuilder: (context, index) {
+          final cls = controller.classList[index];
+          return Obx(() {
+            final isSelected = controller.selectedClasses
+                .any((c) => c.classId.toString() == cls.classId.toString());
+            return _chip(
+              cls.className,
+              isSelected,
+                  () => controller.toggleClassSelection(cls),
+            );
+          });
+        },
+      );
+    }),
+  );
+}
+
+// ── Section multi-select (horizontal scrollable chips) ──
+Widget _sectionMultiSelect(Activitycontroller controller) {
+  return SizedBox(
+    height: 42.h,
+    child: Obx(() {
+      if (controller.isMastersLoading.value && controller.sectionList.isEmpty) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      if (controller.sectionList.isEmpty) {
+        return Text(
+          "No sections found",
+          style: TextStyle(fontSize: 12.sp, color: Colors.grey),
+        );
+      }
+      return ListView.separated(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        itemCount: controller.sectionList.length,
+        separatorBuilder: (_, __) => SizedBox(width: 8.w),
+        itemBuilder: (context, index) {
+          final sec = controller.sectionList[index];
+          return Obx(() {
+            final isSelected = controller.selectedSections.any(
+                    (s) => s.sectionId.toString() == sec.sectionId.toString());
+            return _chip(
+              sec.section ?? "",
+              isSelected,
+                  () => controller.toggleSectionSelection(sec),
+            );
+          });
+        },
+      );
+    }),
+  );
+}
+
+// ── Multi-select student picker ──
 Widget _studentSelector(Activitycontroller controller) {
   return Obx(() {
     return InkWell(
@@ -768,7 +1017,8 @@ Widget _studentSelector(Activitycontroller controller) {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            Icon(Icons.people_rounded, size: 18, color: const Color(0xFF97144D)),
+            const Icon(Icons.people_rounded,
+                size: 18, color: Color(0xFF97144D)),
           ],
         ),
       ),
@@ -777,6 +1027,22 @@ Widget _studentSelector(Activitycontroller controller) {
 }
 
 void _openStudentSelector(Activitycontroller controller) {
+  // Pehle type, phir (Pre School me) class & section select hona chahiye
+  if (controller.selecttype.value.isEmpty) {
+    AppSnackbar.error("Please select student type first.");
+    return;
+  }
+  if (controller.isPreSchool) {
+    if (controller.selectedClasses.isEmpty) {
+      AppSnackbar.error("Please select a class first.");
+      return;
+    }
+    if (controller.selectedSections.isEmpty) {
+      AppSnackbar.error("Please select a section first.");
+      return;
+    }
+  }
+
   Get.bottomSheet(
     Container(
       padding: const EdgeInsets.all(16),
@@ -804,7 +1070,6 @@ void _openStudentSelector(Activitycontroller controller) {
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
               ),
-              // ── "Select all" / "Clear" for students ──
               GestureDetector(
                 onTap: () {
                   for (final student in controller.studentList) {
@@ -815,12 +1080,12 @@ void _openStudentSelector(Activitycontroller controller) {
                     }
                   }
                 },
-                child: Text(
+                child: const Text(
                   "Select all",
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: Colors.teal.shade700,
+                    color: _kMaroon,
                   ),
                 ),
               ),
@@ -844,6 +1109,9 @@ void _openStudentSelector(Activitycontroller controller) {
           const SizedBox(height: 12),
           Expanded(
             child: Obx(() {
+              if (controller.isStudentsLoading.value) {
+                return const Center(child: CircularProgressIndicator());
+              }
               if (controller.studentList.isEmpty) {
                 return Center(
                   child: Text(
@@ -904,32 +1172,14 @@ void _openStudentSelector(Activitycontroller controller) {
         ],
       ),
     ),
+    isScrollControlled: true,
   );
 }
 
 Widget _typeDropdown(Activitycontroller controller) {
   return Obx(() {
     return DropdownButtonFormField<String>(
-      decoration: InputDecoration(
-        hintText: "Select student type",
-        hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 13),
-        filled: true,
-        fillColor: Colors.grey.shade50,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: Colors.grey.shade300),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: Colors.grey.shade300),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: Color(0xFFC2185B), width: 1.5),
-        ),
-        contentPadding:
-        const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-      ),
+      decoration: _dropDecoration("Select student type"),
       value: controller.selecttype.value.isEmpty
           ? null
           : controller.selecttype.value,
@@ -937,10 +1187,8 @@ Widget _typeDropdown(Activitycontroller controller) {
           .map((t) => DropdownMenuItem(value: t, child: Text(t)))
           .toList(),
       onChanged: (value) {
-        controller.selecttype.value = value!;
-        controller.selectedStudentIds.clear();
-        controller.selectedStudent.clear();
-        controller.fetchStudents();
+        if (value == null) return;
+        controller.onTypeChanged(value);
       },
     );
   });

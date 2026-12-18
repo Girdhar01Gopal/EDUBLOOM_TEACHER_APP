@@ -8,11 +8,11 @@ class mealactivity {
 
   mealactivity(
       {this.statusCode,
-      this.isSuccess,
-      this.messages,
-      this.data,
-      this.showPopup,
-      this.popupMessage});
+        this.isSuccess,
+        this.messages,
+        this.data,
+        this.showPopup,
+        this.popupMessage});
 
   mealactivity.fromJson(Map<String, dynamic> json) {
     statusCode = json['statusCode'];
@@ -58,23 +58,27 @@ class MData {
   String? startTime;
   String? endTime;
   String? session;
+  String? className; // JSON key: "class"
+  String? sectionName; // JSON key: "section"
 
   MData(
       {this.mealId,
-      this.meal,
-      this.fromTime,
-      this.toTime,
-      this.action,
-      this.createDate,
-      this.updateDate,
-      this.createBy,
-      this.updateBy,
-      this.schoolId,
-      this.studentId,
-      this.studentName,
-      this.startTime,
-      this.endTime,
-      this.session});
+        this.meal,
+        this.fromTime,
+        this.toTime,
+        this.action,
+        this.createDate,
+        this.updateDate,
+        this.createBy,
+        this.updateBy,
+        this.schoolId,
+        this.studentId,
+        this.studentName,
+        this.startTime,
+        this.endTime,
+        this.session,
+        this.className,
+        this.sectionName});
 
   MData.fromJson(Map<String, dynamic> json) {
     mealId = json['mealId'];
@@ -92,6 +96,8 @@ class MData {
     startTime = json['startTime'];
     endTime = json['endTime'];
     session = json['session'];
+    className = json['class']?.toString();
+    sectionName = json['section']?.toString();
   }
 
   Map<String, dynamic> toJson() {
@@ -111,6 +117,8 @@ class MData {
     data['startTime'] = this.startTime;
     data['endTime'] = this.endTime;
     data['session'] = this.session;
+    data['class'] = this.className;
+    data['section'] = this.sectionName;
     return data;
   }
 }

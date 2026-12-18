@@ -176,6 +176,27 @@ class PostActivity extends GetView<Behaviourcontroller> {
                       SizedBox(height: 8.h),
                       _classMultiSelect(controller),
                       SizedBox(height: 16.h),
+
+                      // 🆕 Section — class jaisa hi horizontal scrollable chips
+                      _multiSelectHeader(
+                        "Select Section (Multiple)",
+                        Icons.groups_rounded,
+                        onSelectAll: () {
+                          for (final s in controller.sectionList) {
+                            if (!controller.selectedSections.any((x) =>
+                            x.sectionId.toString() ==
+                                s.sectionId.toString())) {
+                              controller.toggleSectionSelection(s);
+                            }
+                          }
+                        },
+                        onClear: () {
+                          controller.clearSelectedSections();
+                        },
+                      ),
+                      SizedBox(height: 8.h),
+                      _sectionMultiSelect(controller),
+                      SizedBox(height: 16.h),
                     ],
                   );
                 }),
@@ -329,6 +350,16 @@ class ViewActivityScreen extends GetView<Behaviourcontroller> {
     return s;
   }
 
+  // "Toddlers - A" jaisa text; dono na ho to empty
+  String _classSection(String? cls, String? sec) {
+    final c = (cls ?? "").trim();
+    final s = (sec ?? "").trim();
+    if (c.isEmpty && s.isEmpty) return "";
+    if (c.isEmpty) return s;
+    if (s.isEmpty) return c;
+    return "$c - $s";
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -447,6 +478,8 @@ class ViewActivityScreen extends GetView<Behaviourcontroller> {
                   final from = _formatTime(act.fromTime);
                   final to = _formatTime(act.toTime);
                   final date = _formatDate(act.createDate);
+                  final classSection =
+                  _classSection(act.className, act.sectionName);
 
                   return Container(
                     margin: const EdgeInsets.only(bottom: 14),
@@ -540,6 +573,18 @@ class ViewActivityScreen extends GetView<Behaviourcontroller> {
                                 label: "Student",
                                 value: act.studentName ?? "N/A",
                               ),
+
+                              // ✅ NEW: Class - Section (agar mila)
+                              if (classSection.isNotEmpty) ...[
+                                const SizedBox(height: 10),
+                                _infoRow(
+                                  icon: Icons.class_rounded,
+                                  iconColor: Colors.teal,
+                                  label: "Class",
+                                  value: classSection,
+                                ),
+                              ],
+
                               const SizedBox(height: 10),
                               Row(
                                 children: [
@@ -788,6 +833,77 @@ Widget _classMultiSelect(Behaviourcontroller controller) {
   );
 }
 
+// 🆕 Section multi-select — class jaisa hi horizontal scrollable chip row.
+// Reads from Behaviourcontroller.sectionList (3-way access: Staff ->
+// ViewSectionApp, Class Teacher -> SectionTeacher, Normal Teacher ->
+// GetSectionTeacher) and Behaviourcontroller.selectedSections.
+Widget _sectionMultiSelect(Behaviourcontroller controller) {
+  return SizedBox(
+    height: 42.h,
+    child: Obx(() {
+      if (controller.isSectionLoading.value &&
+          controller.sectionList.isEmpty) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      if (controller.sectionList.isEmpty) {
+        return Text(
+          "No sections found",
+          style: TextStyle(fontSize: 12.sp, color: Colors.grey),
+        );
+      }
+      return ListView.separated(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        itemCount: controller.sectionList.length,
+        separatorBuilder: (_, __) => SizedBox(width: 8.w),
+        itemBuilder: (context, index) {
+          final sec = controller.sectionList[index];
+          return Obx(() {
+            final isSelected = controller.selectedSections.any(
+                    (s) => s.sectionId.toString() == sec.sectionId.toString());
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => controller.toggleSectionSelection(sec),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                padding:
+                EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
+                decoration: BoxDecoration(
+                  color: isSelected ? axisMaroon : const Color(0xFFF0F0F0),
+                  borderRadius: BorderRadius.circular(20.r),
+                  border: Border.all(
+                    color: isSelected ? axisMaroon : Colors.grey.shade300,
+                    width: 1,
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (isSelected) ...[
+                      Icon(Icons.check_circle,
+                          size: 14.sp, color: Colors.white),
+                      SizedBox(width: 4.w),
+                    ],
+                    Text(
+                      sec.section ?? "",
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w600,
+                        color: isSelected ? Colors.white : Colors.black87,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          });
+        },
+      );
+    }),
+  );
+}
+
 Widget _studentSelector(Behaviourcontroller controller) {
   return Obx(() {
     return InkWell(
@@ -832,6 +948,22 @@ Widget _studentSelector(Behaviourcontroller controller) {
 }
 
 void _openStudentSelector(Behaviourcontroller controller) {
+  // 🆕 Pehle type, phir (Pre School me) class & section select hona chahiye
+  if (controller.selecttype.value.isEmpty) {
+    AppSnackbar.error("Please select student type first.");
+    return;
+  }
+  if (controller.isPreSchool) {
+    if (controller.selectedClasses.isEmpty) {
+      AppSnackbar.error("Please select a class first.");
+      return;
+    }
+    if (controller.selectedSections.isEmpty) {
+      AppSnackbar.error("Please select a section first.");
+      return;
+    }
+  }
+
   Get.bottomSheet(
     Container(
       padding: const EdgeInsets.all(16),
@@ -959,6 +1091,7 @@ void _openStudentSelector(Behaviourcontroller controller) {
         ],
       ),
     ),
+    isScrollControlled: true, // 🆕 Expanded ke saath height error na aaye
   );
 }
 
@@ -988,6 +1121,22 @@ Widget _submitButton(Behaviourcontroller controller) {
       onPressed: () async {
         // 🆕 Double tap block — post already chal raha hai
         if (controller.isPosting.value) return;
+
+        // 🆕 Type, class & section pehle
+        if (controller.selecttype.value.isEmpty) {
+          AppSnackbar.error("Please select student type first.");
+          return;
+        }
+        if (controller.isPreSchool) {
+          if (controller.selectedClasses.isEmpty) {
+            AppSnackbar.error("Please select a class first.");
+            return;
+          }
+          if (controller.selectedSections.isEmpty) {
+            AppSnackbar.error("Please select a section first.");
+            return;
+          }
+        }
 
         // ✅ Same validation style as Meal — block if no student
         // selected before hitting the API.

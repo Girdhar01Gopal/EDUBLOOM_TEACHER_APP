@@ -8,11 +8,11 @@ class behaviouractivity {
 
   behaviouractivity(
       {this.statusCode,
-      this.isSuccess,
-      this.messages,
-      this.data,
-      this.showPopup,
-      this.popupMessage});
+        this.isSuccess,
+        this.messages,
+        this.data,
+        this.showPopup,
+        this.popupMessage});
 
   behaviouractivity.fromJson(Map<String, dynamic> json) {
     statusCode = json['statusCode'];
@@ -58,23 +58,27 @@ class beData {
   String? admissionNo;
   String? startTime;
   String? endTime;
+  String? className; // JSON key: "class"
+  String? sectionName; // JSON key: "section"
 
   beData(
       {this.behaviourId,
-      this.behaviour,
-      this.fromTime,
-      this.toTime,
-      this.action,
-      this.createDate,
-      this.updateDate,
-      this.createBy,
-      this.updateBy,
-      this.schoolId,
-      this.studentId,
-      this.studentName,
-      this.admissionNo,
-      this.startTime,
-      this.endTime});
+        this.behaviour,
+        this.fromTime,
+        this.toTime,
+        this.action,
+        this.createDate,
+        this.updateDate,
+        this.createBy,
+        this.updateBy,
+        this.schoolId,
+        this.studentId,
+        this.studentName,
+        this.admissionNo,
+        this.startTime,
+        this.endTime,
+        this.className,
+        this.sectionName});
 
   beData.fromJson(Map<String, dynamic> json) {
     behaviourId = json['behaviourId'];
@@ -92,6 +96,8 @@ class beData {
     admissionNo = json['admissionNo'];
     startTime = json['startTime'];
     endTime = json['endTime'];
+    className = json['class']?.toString();
+    sectionName = json['section']?.toString();
   }
 
   Map<String, dynamic> toJson() {
@@ -111,6 +117,8 @@ class beData {
     data['admissionNo'] = this.admissionNo;
     data['startTime'] = this.startTime;
     data['endTime'] = this.endTime;
+    data['class'] = this.className;
+    data['section'] = this.sectionName;
     return data;
   }
 }

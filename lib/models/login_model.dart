@@ -4,15 +4,15 @@ class Login_Model {
   String? messages;
   Data? data;
   bool? showPopup;
-  Null? popupMessage;
+   // FIX: pehle Null? tha
 
   Login_Model(
       {this.statusCode,
-      this.isSuccess,
-      this.messages,
-      this.data,
-      this.showPopup,
-      this.popupMessage});
+        this.isSuccess,
+        this.messages,
+        this.data,
+        this.showPopup,
+        });
 
   Login_Model.fromJson(Map<String, dynamic> json) {
     statusCode = json['statusCode'];
@@ -20,7 +20,7 @@ class Login_Model {
     messages = json['messages'];
     data = json['data'] != null ? new Data.fromJson(json['data']) : null;
     showPopup = json['showPopup'];
-    popupMessage = json['popupMessage'];
+
   }
 
   Map<String, dynamic> toJson() {
@@ -32,7 +32,7 @@ class Login_Model {
       data['data'] = this.data!.toJson();
     }
     data['showPopup'] = this.showPopup;
-    data['popupMessage'] = this.popupMessage;
+
     return data;
   }
 }
@@ -47,19 +47,19 @@ class Data {
   String? name;
   String? schoolName;
   String? logoWithName;
-  Null? webandApp;
+  String? webandApp; // FIX: pehle Null? tha (asli error yahin se aa raha tha)
 
   Data(
       {this.userId,
-      this.accessToker,
-      this.userName,
-      this.schoolId,
-      this.currentSession,
-      this.role,
-      this.name,
-      this.schoolName,
-      this.logoWithName,
-      this.webandApp});
+        this.accessToker,
+        this.userName,
+        this.schoolId,
+        this.currentSession,
+        this.role,
+        this.name,
+        this.schoolName,
+        this.logoWithName,
+        this.webandApp});
 
   Data.fromJson(Map<String, dynamic> json) {
     userId = json['userId'];
