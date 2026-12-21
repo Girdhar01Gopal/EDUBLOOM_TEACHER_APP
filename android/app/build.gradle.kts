@@ -39,8 +39,8 @@ android {
         applicationId = "com.monteage.teacher_app_edubloom"
         minSdk = 26
         targetSdk = 37
-        versionCode = 21
-        versionName = "3.0.3"
+        versionCode = 24
+        versionName = "3.0.6"
         multiDexEnabled = true
     }
 
