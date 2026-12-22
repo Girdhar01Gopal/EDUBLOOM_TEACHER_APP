@@ -21,7 +21,8 @@ import '../models/admission_enquiry_QR_code_model.dart';
 import '../res/app_url.dart';
 
 class AdmissionEnquiryQrController extends GetxController {
-  static String get _endpoint => '${AppUrl.base_url}api/Receipt/GetSchoolDeatils';
+  static String get _endpoint =>
+      '${AppUrl.base_url}api/Receipt/GetSchoolDeatils';
 
   static const Color _primaryColor = Color(0xFF97144D);
   static const String _scanText = "Scan this QR code for Admission Enquiry";
@@ -48,7 +49,8 @@ class AdmissionEnquiryQrController extends GetxController {
   Future<void> _init() async {
     try {
       final pref = PrefManager();
-      schoolId = (await pref.readValue(key: PrefConst.schollId))?.toString() ?? "";
+      schoolId =
+          (await pref.readValue(key: PrefConst.schollId))?.toString() ?? "";
     } catch (e) {
       debugPrint("⚠️ Prefs read error: $e");
     }
@@ -69,10 +71,10 @@ class AdmissionEnquiryQrController extends GetxController {
 
       final res = await http
           .post(
-        Uri.parse(_endpoint),
-        headers: {"Content-Type": "application/json"},
-        body: jsonEncode({"schoolId1": schoolId}),
-      )
+            Uri.parse(_endpoint),
+            headers: {"Content-Type": "application/json"},
+            body: jsonEncode({"schoolId1": schoolId}),
+          )
           .timeout(const Duration(seconds: 30));
 
       debugPrint("QR API STATUS : ${res.statusCode}");
@@ -167,11 +169,21 @@ class AdmissionEnquiryQrController extends GetxController {
     }
 
     final namePainter = tp(_schoolNameText, 56, FontWeight.w800, _primaryColor);
-    final scanPainter = tp(_scanText, 36, FontWeight.w500, const Color(0xFF616161));
-    final poweredPainter =
-    tp(_poweredBy, 30, FontWeight.w600, const Color(0xFF757575));
+    final scanPainter = tp(
+      _scanText,
+      36,
+      FontWeight.w500,
+      const Color(0xFF616161),
+    );
+    final poweredPainter = tp(
+      _poweredBy,
+      30,
+      FontWeight.w600,
+      const Color(0xFF757575),
+    );
 
-    final double height = 70 +
+    final double height =
+        70 +
         namePainter.height +
         20 +
         scanPainter.height +
@@ -233,7 +245,8 @@ class AdmissionEnquiryQrController extends GetxController {
     if (png == null) return null;
     final dir = await getTemporaryDirectory();
     final file = File(
-        '${dir.path}/Admission_Enquiry_QR_${DateTime.now().millisecondsSinceEpoch}.png');
+      '${dir.path}/Admission_Enquiry_QR_${DateTime.now().millisecondsSinceEpoch}.png',
+    );
     await file.writeAsBytes(png, flush: true);
     return file;
   }
@@ -250,10 +263,13 @@ class AdmissionEnquiryQrController extends GetxController {
         return;
       }
 
-      if (!await Gal.hasPermission()) {
-        final granted = await Gal.requestPermission();
+      if (!await Gal.hasAccess()) {
+        final granted = await Gal.requestAccess();
         if (!granted) {
-          _snack("Permission needed", "Please allow storage/gallery permission");
+          _snack(
+            "Permission needed",
+            "Please allow storage/gallery permission",
+          );
           return;
         }
       }
@@ -312,9 +328,8 @@ class AdmissionEnquiryQrController extends GetxController {
         pw.Page(
           pageFormat: PdfPageFormat.a4,
           margin: const pw.EdgeInsets.all(24),
-          build: (_) => pw.Center(
-            child: pw.Image(image, fit: pw.BoxFit.contain),
-          ),
+          build: (_) =>
+              pw.Center(child: pw.Image(image, fit: pw.BoxFit.contain)),
         ),
       );
 
