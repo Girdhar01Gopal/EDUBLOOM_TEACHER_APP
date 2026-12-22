@@ -434,7 +434,9 @@ class StudentController extends GetxController {
       request.fields['EmergencyNo'] = emergencyNo.value;
       request.fields['FatherOccupation'] = fatherOccupation.value;
       request.fields['CreateDate'] = DateTime.now().toIso8601String();
-      request.fields['AdmissionDate'] = DateTime.now().toIso8601String();
+      request.fields['AdmissionDate'] = admissionDate.value.trim().isEmpty
+          ? DateTime.now().toIso8601String()
+          : admissionDate.value.trim();
 
       final emailTxt = emailController.text.trim();
       request.fields['Email'] = emailTxt;

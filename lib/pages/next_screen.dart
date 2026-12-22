@@ -30,8 +30,21 @@ class NextStudent extends GetView<StudentController> {
   // ✅ FIX: Guardian Phone ka apna controller (rebuild par field stable rahe)
   final _guardianPhoneCtrl = TextEditingController();
 
-  // Admission date controller (display only — set by picker)
-  final _admissionDateCtrl = TextEditingController();
+  static String get _todayFormatted {
+    final today = DateTime.now();
+    return '${today.day.toString().padLeft(2, '0')}/${today.month.toString().padLeft(2, '0')}/${today.year}';
+  }
+
+  // Admission date controller (default to today's date)
+  late final TextEditingController _admissionDateCtrl;
+
+  NextStudent({super.key}) {
+    final initialDate = controller.admissionDate.value.trim().isNotEmpty
+        ? controller.admissionDate.value.trim()
+        : _todayFormatted;
+    _admissionDateCtrl = TextEditingController(text: initialDate);
+    controller.admissionDate.value = initialDate;
+  }
 
   // ✅ FIX: RxBool instead of mutable bool field (keeps widget immutable-safe)
   final RxBool _sameAsStudentPhone = false.obs;
