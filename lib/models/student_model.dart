@@ -80,6 +80,11 @@ class StudentData {
   String? motherPic;
   String? guardianImage;
 
+  /// 🆕 Aadhaar photos (Student, Father, Mother)
+  String? aadharPic;
+  String? fAadharPic;
+  String? mAadharPic;
+
   /// Fee / School / Others
   int? feesDurationId;
   String? schoolName;
@@ -141,6 +146,9 @@ class StudentData {
     this.fatherPic,
     this.motherPic,
     this.guardianImage,
+    this.aadharPic,
+    this.fAadharPic,
+    this.mAadharPic,
     this.feesDurationId,
     this.schoolName,
     this.affiliated,
@@ -218,6 +226,10 @@ class StudentData {
     fatherPic = json['fatherPic'];
     motherPic = json['motherPic'];
     guardianImage = json['guardianImage'];
+
+    aadharPic = json['aadharPic'];
+    fAadharPic = json['fAadharPic'];
+    mAadharPic = json['mAadharPic'];
 
     feesDurationId = json['feesDurationId'];
 
@@ -304,6 +316,9 @@ class StudentData {
     "fatherPic": fatherPic,
     "motherPic": motherPic,
     "guardianImage": guardianImage,
+    "aadharPic": aadharPic,
+    "fAadharPic": fAadharPic,
+    "mAadharPic": mAadharPic,
     "feesDurationId": feesDurationId,
     "schoolName": schoolName,
     "affiliated": affiliated,

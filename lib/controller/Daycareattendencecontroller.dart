@@ -43,7 +43,18 @@ class Daycareattendencecontroller extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    _setDefaultDate();
     initData();
+  }
+
+  void _setDefaultDate() {
+    final now = DateTime.now();
+    final d = now.day.toString().padLeft(2, '0');
+    final m = now.month.toString().padLeft(2, '0');
+    final y = now.year.toString();
+
+    dateController.text = "$d-$m-$y";     // UI par display hoga (e.g., 27-02-2025)
+    selectedRawDate.value = "$y-$m-$d"; // API format ke liye (e.g., 2025-02-27)
   }
 
   Future<void> initData() async {

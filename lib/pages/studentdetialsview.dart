@@ -335,6 +335,10 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
     );
   }
 
+  // 🆕 File name na ho to null (placeholder dikhega)
+  String? _aadharUrl(String base, String? name) =>
+      (name != null && name.isNotEmpty) ? '$base$name' : null;
+
   Widget _imagesCard(BuildContext context) {
     String? fatherUrl;
     String? motherUrl;
@@ -388,6 +392,31 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                 _photoBox(context, 'Father', fatherUrl),
                 _photoBox(context, 'Mother', motherUrl),
                 _photoBox(context, 'Guardian', guardianUrl),
+              ],
+            ),
+          ),
+
+          // 🆕 Aadhaar photos
+          Padding(
+            padding: EdgeInsets.fromLTRB(16.r, 0, 16.r, 16.r),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _photoBox(
+                    context,
+                    'Student Aadhaar',
+                    _aadharUrl(StudentController.studentAadharUrl,
+                        student.aadharPic)),
+                _photoBox(
+                    context,
+                    'Father Aadhaar',
+                    _aadharUrl(StudentController.fatherAadharUrl,
+                        student.fAadharPic)),
+                _photoBox(
+                    context,
+                    'Mother Aadhaar',
+                    _aadharUrl(StudentController.motherAadharUrl,
+                        student.mAadharPic)),
               ],
             ),
           ),
@@ -547,6 +576,9 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
     c.fatherPic.value = null;
     c.motherPic.value = null;
     c.guardianImage.value = null;
+    c.studentAadharPic.value = null;
+    c.fatherAadharPic.value = null;
+    c.motherAadharPic.value = null;
 
     showDialog(
       context: context,
@@ -796,6 +828,25 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
               ? "https://playschool.edubloom.in/Upload/guardian/images/${student.guardianImage}"
               : null,
               () => _pickImg(context, c, c.guardianImage),
+        ),
+        // 🆕 Aadhaar photos
+        _imageRow(
+          "Student Aadhaar",
+          c.studentAadharPic,
+          _aadharUrl(StudentController.studentAadharUrl, student.aadharPic),
+              () => _pickImg(context, c, c.studentAadharPic),
+        ),
+        _imageRow(
+          "Father Aadhaar",
+          c.fatherAadharPic,
+          _aadharUrl(StudentController.fatherAadharUrl, student.fAadharPic),
+              () => _pickImg(context, c, c.fatherAadharPic),
+        ),
+        _imageRow(
+          "Mother Aadhaar",
+          c.motherAadharPic,
+          _aadharUrl(StudentController.motherAadharUrl, student.mAadharPic),
+              () => _pickImg(context, c, c.motherAadharPic),
         ),
       ],
     );

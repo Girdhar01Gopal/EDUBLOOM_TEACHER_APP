@@ -75,6 +75,24 @@ class StudentController extends GetxController {
   var motherPic = Rx<File?>(null);
   var guardianImage = Rx<File?>(null);
 
+  // 🆕 Aadhaar photos (Student, Father, Mother)
+  var studentAadharPic = Rx<File?>(null);
+  var fatherAadharPic = Rx<File?>(null);
+  var motherAadharPic = Rx<File?>(null);
+
+  // 🆕 API field names (backend se match hone chahiye)
+  static const String studentAadharField = 'SAadhar';
+  static const String fatherAadharField = 'FAadharPic';
+  static const String motherAadharField = 'MAadharPic';
+
+  // 🆕 Upload folders (get / view me baad me use honge)
+  static const String studentAadharUrl =
+      'https://playschool.edubloom.in/Upload/SAadhar/Images/';
+  static const String fatherAadharUrl =
+      'https://playschool.edubloom.in/Upload/FAadharPic/Images/';
+  static const String motherAadharUrl =
+      'https://playschool.edubloom.in/Upload/MAadharPic/Images/';
+
   var token = "";
   var schoolId = "";
 
@@ -486,13 +504,38 @@ class StudentController extends GetxController {
             'GuardianImage', guardianImage.value!.path));
       }
 
+      // 🆕 Aadhaar photos
+      if (studentAadharPic.value != null) {
+        request.files.add(await http.MultipartFile.fromPath(
+            studentAadharField, studentAadharPic.value!.path));
+      }
+      if (fatherAadharPic.value != null) {
+        request.files.add(await http.MultipartFile.fromPath(
+            fatherAadharField, fatherAadharPic.value!.path));
+      }
+      if (motherAadharPic.value != null) {
+        request.files.add(await http.MultipartFile.fromPath(
+            motherAadharField, motherAadharPic.value!.path));
+      }
+
+      // 🔍 DEBUG
+      print('ADD FILES: ${request.files.map((f) => f.field).toList()}');
+
       final response = await request.send();
       final responseBody = await http.Response.fromStream(response);
       final body = responseBody.body;
 
+      print('ADD STATUS: ${responseBody.statusCode}');
+      print('ADD BODY: $body');
+
       if (responseBody.statusCode == 200) {
         final data = jsonDecode(body);
         if (data['isSuccess'] == true) {
+          // 🆕 Agle student me purani Aadhaar photo na chali jaye
+          studentAadharPic.value = null;
+          fatherAadharPic.value = null;
+          motherAadharPic.value = null;
+
           ShortMessage.toast(title: "Student Added Successfully");
           Get.offAllNamed(RouteName.dashboard_screen);
         } else {
@@ -518,8 +561,9 @@ class StudentController extends GetxController {
       String field,
       String folder,
       String? oldName,
-      Rx<File?> picked,
-      ) async {
+      Rx<File?> picked, {
+        String? baseUrl, // 🆕 Aadhaar folders ka path alag hai
+      }) async {
     if (picked.value != null) {
       request.files
           .add(await http.MultipartFile.fromPath(field, picked.value!.path));
@@ -528,11 +572,16 @@ class StudentController extends GetxController {
     final name = (oldName ?? '').trim();
     if (name.isEmpty || name.toLowerCase() == 'null') return;
     try {
-      final res = await http.get(Uri.parse(
-          'https://playschool.edubloom.in/Upload/$folder/images/$name'));
+      final res = await http.get(Uri.parse(baseUrl != null
+          ? '$baseUrl$name'
+          : 'https://playschool.edubloom.in/Upload/$folder/images/$name'));
       if (res.statusCode == 200 && res.bodyBytes.isNotEmpty) {
+        // Server har upload par naam ke aage GUID jodta hai, isliye purane GUID hata do
+        final cleanName = name.replaceFirst(
+            RegExp(r'^([0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}_)+'),
+            '');
         request.files.add(http.MultipartFile.fromBytes(field, res.bodyBytes,
-            filename: name));
+            filename: cleanName));
       } else {
         print('⚠️ old image not found: $folder/$name (${res.statusCode})');
       }
@@ -600,6 +649,7 @@ class StudentController extends GetxController {
     // taaki backend koi bhi field null na kare
     const skip = {
       'studentpic', 'fatherpic', 'motherpic', 'guardianimage', 'file',
+      'aadharpic', 'faadharpic', 'maadharpic',
       'classname', 'sectionname', 'classid', 'sectionid',
       'schoolname', 'affiliated', 'schooladdress', 'schoolphone',
       'schoolemail', 'schoolwebsite', 'logo', 'logowithname',
@@ -679,6 +729,17 @@ class StudentController extends GetxController {
       await _attachImage(request, 'GuardianImage', 'guardian',
           student.guardianImage, guardianImage);
 
+      // 🆕 Aadhaar photos: nayi mili to nayi, nahi to purani wapas upload
+      await _attachImage(request, studentAadharField, 'SAadhar',
+          student.aadharPic, studentAadharPic,
+          baseUrl: studentAadharUrl);
+      await _attachImage(request, fatherAadharField, 'FAadharPic',
+          student.fAadharPic, fatherAadharPic,
+          baseUrl: fatherAadharUrl);
+      await _attachImage(request, motherAadharField, 'MAadharPic',
+          student.mAadharPic, motherAadharPic,
+          baseUrl: motherAadharUrl);
+
       // 🔍 DEBUG
       print('UPDATE URL: $uri');
       print('UPDATE FIELDS: ${request.fields}');
@@ -698,6 +759,10 @@ class StudentController extends GetxController {
           routeNo.value = '';
           stoppage.value = '';
           stoppageList.clear();
+          // 🆕 Edit wali Aadhaar photo Add Student form me na chali jaye
+          studentAadharPic.value = null;
+          fatherAadharPic.value = null;
+          motherAadharPic.value = null;
 
           // Reload first so the list shows the updated student on return
           await fetchVStudents();

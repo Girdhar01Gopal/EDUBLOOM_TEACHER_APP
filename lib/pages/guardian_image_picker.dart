@@ -20,17 +20,20 @@ const _textSecondary = Color(0xFF607D8B);
 class GuardianImagePicker extends GetView<StudentController> {
   const GuardianImagePicker({super.key});
 
-  Future<void> _pickImage(BuildContext context) async {
+  Future<void> _pickImage(
+      BuildContext context, Rx<File?> target, String title) async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (_) => _ImageSourceSheet(title: "Guardian's Photo"),
+      builder: (_) => _ImageSourceSheet(title: title),
     );
     if (source == null) return;
     try {
-      final XFile? picked = await controller.picker.pickImage(source: source);
+      // Size kam rakho taaki upload jaldi ho, text padhne layak rahe
+      final XFile? picked = await controller.picker
+          .pickImage(source: source, imageQuality: 80, maxWidth: 1600);
       if (picked != null) {
-        controller.guardianImage.value = File(picked.path);
+        target.value = File(picked.path);
       } else {
         Get.snackbar('Notice', 'No image selected.',
             backgroundColor: Colors.orange, colorText: Colors.white);
@@ -38,6 +41,25 @@ class GuardianImagePicker extends GetView<StudentController> {
     } catch (e, st) {
       AppSnackbar.apiError(e, stackTrace: st);
     }
+  }
+
+  // 🆕 Aadhaar photo block (preview + select button)
+  List<Widget> _aadharSection(BuildContext context, Rx<File?> target,
+      String placeholder, String title) {
+    return [
+      _ImagePreviewCard(
+        pickedRx: target,
+        placeholder: placeholder,
+        icon: Icons.credit_card_outlined,
+      ),
+      SizedBox(height: 12.h),
+      _PickButton(
+        label: 'Select $title',
+        icon: Icons.add_a_photo_outlined,
+        onTap: () => _pickImage(context, target, title),
+      ),
+      SizedBox(height: 20.h),
+    ];
   }
 
   @override
@@ -73,7 +95,7 @@ class GuardianImagePicker extends GetView<StudentController> {
                   SizedBox(width: 8.w),
                   Expanded(
                     child: Text(
-                      'Last step! Add guardian photo then submit.',
+                      'Last step! Add guardian & Aadhaar photos then submit.',
                       style: TextStyle(
                           color: _teal,
                           fontSize: 12.sp,
@@ -94,9 +116,18 @@ class GuardianImagePicker extends GetView<StudentController> {
             _PickButton(
               label: "Select Guardian's Photo",
               icon: Icons.add_a_photo_outlined,
-              onTap: () => _pickImage(context),
+              onTap: () => _pickImage(
+                  context, controller.guardianImage, "Guardian's Photo"),
             ),
-            SizedBox(height: 14.h),
+            SizedBox(height: 20.h),
+
+            // 🆕 Aadhaar photos
+            ..._aadharSection(context, controller.studentAadharPic,
+                'Student Aadhaar', 'Student Aadhaar Pic'),
+            ..._aadharSection(context, controller.fatherAadharPic,
+                'Father Aadhaar', 'Father Aadhaar Pic'),
+            ..._aadharSection(context, controller.motherAadharPic,
+                'Mother Aadhaar', 'Mother Aadhaar Pic'),
 
             // Submit button (red gradient)
             Obx(() => SizedBox(
